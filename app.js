@@ -5,6 +5,7 @@ import {archive, buildCalendar, deformSheet, loadPaperArtwork, projects} from '.
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
 const dialog = $('#info');
+const resetButton = $('#reset-calendar');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -48,6 +49,7 @@ function openPanel(name) {
 document.querySelectorAll('[data-panel]').forEach(button =>
  button.addEventListener('click', () => openPanel(button.dataset.panel)));
 $('.close').onclick = () => dialog.close();
+resetButton.addEventListener('click',reset);
 dialog.addEventListener('click', event => {
  if(event.target !== dialog)return;
  const rect = dialog.getBoundingClientRect();
@@ -111,6 +113,7 @@ async function boot(){try{
  canvas.addEventListener('keydown',keys);
  new ResizeObserver(resize).observe(stage);
  renderer.setAnimationLoop(tick);
+ resetButton.disabled=false;
 }catch(error){
  console.error(error);
  $('#loading')?.remove();
@@ -153,6 +156,7 @@ function restoreSheet(p) {
  p.mesh.position.copy(p.origin);
  p.mesh.rotation.set(0,0,0);
  p.hover=0;
+ p.corner=1;
  deformSheet(p,0);
 }
 
