@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
-import {archive, buildCalendar, deformSheet, projects} from './calendar-pages.js';
+import {archive, buildCalendar, deformSheet, loadPaperArtwork, projects} from './calendar-pages.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -55,7 +55,8 @@ dialog.addEventListener('click', event => {
     event.clientY < rect.top || event.clientY > rect.bottom)dialog.close();
 });
 
-function boot(){try{
+async function boot(){try{
+ const artwork=await loadPaperArtwork();
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  stage.appendChild(renderer.domElement);
  calendarScene=new THREE.Scene();
@@ -87,7 +88,7 @@ function boot(){try{
  calendarRig.name='portfolio-calendar';
  calendarRig.rotation.y=defaultYaw;
  calendarScene.add(calendarRig);
- pages=buildCalendar(calendarRig);
+ pages=buildCalendar(calendarRig,artwork);
  ready=true;
  $('#loading').remove();
  resize();
@@ -120,8 +121,8 @@ function resize() {
  if(!renderer || !calendarCamera)return;
  const w=stage.clientWidth, h=stage.clientHeight;
  const aspect=w/Math.max(1,h);
- // Keep the calendar centered and leave clearance for a fully raised page.
- const view=Math.max(9.5,5.55/aspect);
+ // The broad view fills the height; narrower screens fit the full paper width.
+ const view=Math.max(3.95,4.45/aspect);
  const distance=7;
  calendarCamera.aspect=aspect;
  calendarCamera.fov=THREE.MathUtils.radToDeg(2*Math.atan(view/(2*distance)));

@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import {writePaperShape} from './paper-motion.js';
 
 export const sections = [
- {id:'about', label:'Info', x:-.82, top:1.46, width:1.42, height:1.33, depth:.185, paper:'#eee0ba', ink:'#41372b', back:0xddc9a4, bend:.95, sway:.025},
- {id:'works', label:'Project', x:.77, top:1.46, width:1.76, height:2.49, depth:.175, paper:'#f3ebd8', ink:'#2b3026', back:0xdcd2bd, bend:.82, sway:-.02, translucent:true},
- {id:'contact', label:'Contact', x:-.97, top:1.46, width:.83, height:2.65, depth:.11, paper:'#c4c8a0', ink:'#353b2a', back:0xb1b68d, bend:1.55, sway:-.05},
+ {id:'about', x:-.82, top:1.46, width:1.42, height:1.33, depth:.185, paper:'#f2ebd8', back:0xe3d7be, bend:.95, sway:.025, artwork:'ABOUT_3D.jpg'},
+ {id:'works', x:.77, top:1.46, width:1.76, height:2.49, depth:.175, paper:'#f3ebd8', back:0xe1d6c3, bend:.82, sway:-.02, artwork:'project_3D_1.jpg', translucent:true},
+ {id:'contact', x:-.97, top:1.46, width:.83, height:2.65, depth:.11, paper:'#eee6d5', back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-01.jpg'},
  {id:'archive', label:'Archive', x:1.87, top:1.40, width:.50, height:1.64, depth:.075, paper:'#ae422c', ink:'#fff1d7', back:0x883721, bend:1.45, sway:.095},
 ];
 
@@ -23,7 +23,16 @@ export const archive = [
  {name:'ADM AR Portal', field:'AR & Visual Design', detail:'把亚洲设计管理论坛的平面视觉延伸至动态 AR 内容。'},
 ];
 
-function print(config) {
+export async function loadPaperArtwork() {
+ const loader=new THREE.ImageLoader();
+ const entries=await Promise.all(sections.filter(section=>section.artwork).map(async section=>{
+  const url=new URL('./assets/paper/'+section.artwork,import.meta.url);
+  return [section.id,await loader.loadAsync(url.href)];
+ }));
+ return Object.fromEntries(entries);
+}
+
+function print(config, artwork) {
  const canvas=document.createElement('canvas');
  canvas.width=Math.round(config.width*440);
  canvas.height=Math.round(config.height*440);
@@ -51,37 +60,23 @@ function print(config) {
   ctx.fillRect(random()*w,random()*h,.001+random()*.005,.001+random()*.003);
  }
 
- if(id==='about'){
-  rule(.12,.18,w-.12);
-  label('PEIYU CHEN',.12,.32,.075,'Arial');
-  label('Info',.09,.79,.52);
-  rule(.12,.89,w-.12);
-  label('Visual designer',.12,1.075,.108);
-  label('& 3D artist',.12,1.205,.108);
-  // A small offset-ink flower, printed like a maker's stamp.
-  ctx.save();ctx.translate(1.14,.63);ctx.rotate(-.15);
-  ctx.strokeStyle='#a86551';ctx.lineWidth=.011;
-  for(let i=0;i<6;i++){ctx.beginPath();ctx.ellipse(0,-.074,.037,.081,0,0,Math.PI*2);ctx.stroke();ctx.rotate(Math.PI/3);}
-  ctx.restore();
- }else if(id==='works'){
-  rule(.14,.18,w-.14);
-  label('SELECTED WORK',.14,.325,.074,'Arial');
-  label('Project',.105,.92,.435);
-  label('3D / AR / IMMERSIVE',.14,1.11,.07,'Arial');
-  rule(.14,1.232,w-.14);
-  projects.forEach(({name},i)=>{
-   const y=1.418+i*.176;
-   label(name,.15,y,.101);
-   rule(.14,y+.057,w-.14,'#565c415a');
-  });
-  label('OPEN INDEX',.14,2.355,.068,'Arial');
- }else if(id==='contact'){
-  rule(.085,1.49,w-.085);
-  label('Contact',.074,1.78,.181);
-  label('Open to',.09,1.99,.086);
-  label('collaboration.',.09,2.105,.082);
-  rule(.085,2.225,w-.085);
-  label('SAY HELLO',.09,2.42,.066,'Arial');
+ if(artwork){
+  const margin=.025;
+  // The sheet begins at the binding, but its upper portion sits behind About.
+  const top=id==='contact'?1.39:margin;
+  const availableHeight=h-top-margin;
+  const scale=Math.min((w-2*margin)/artwork.naturalWidth,availableHeight/artwork.naturalHeight);
+  const width=artwork.naturalWidth*scale;
+  const height=artwork.naturalHeight*scale;
+  const left=(w-width)/2;
+  const y=top+(availableHeight-height)/2;
+  ctx.imageSmoothingQuality='high';
+  if(config.translucent){
+   ctx.clearRect(left,y,width,height);
+   ctx.globalAlpha=.94;
+  }
+  ctx.drawImage(artwork,left,y,width,height);
+  ctx.globalAlpha=1;
  }else if(id==='archive'){
   ctx.strokeStyle='#762e1e';ctx.lineWidth=.009;ctx.strokeRect(.055,.085,w-.11,h-.17);
   ctx.save();ctx.translate(.303,.30);ctx.rotate(Math.PI/2);
@@ -102,7 +97,7 @@ function print(config) {
  return texture;
 }
 
-function createSheet(rig, config) {
+function createSheet(rig, config, artwork) {
  const nx=24, ny=58;
  const {width:w,height:h}=config;
  const base=[], uv=[], indices=[];
@@ -127,7 +122,7 @@ function createSheet(rig, config) {
  geometry.setIndex(indices);
 
  const material=new THREE.MeshStandardMaterial({
-  map:print(config),roughness:.95,side:THREE.FrontSide,
+  map:print(config,artwork),roughness:.95,side:THREE.FrontSide,
   transparent:!!config.translucent,depthWrite:!config.translucent,shadowSide:THREE.DoubleSide,
  });
  const mesh=new THREE.Mesh(geometry,material);
@@ -158,11 +153,11 @@ export function deformSheet(sheet,progress,curl=0){
  sheet.curl=curl;
 }
 
-export function buildCalendar(rig) {
+export function buildCalendar(rig, artwork={}) {
  createSheet(rig,{id:'backing',x:.045,top:1.53,width:3.20,height:3.05,depth:-.115,paper:'#c9b392',ink:'#554735',back:0xaf9879});
  createSheet(rig,{id:'ledger',x:.66,top:1.48,width:1.90,height:2.84,depth:.011,paper:'#c8c9a9',ink:'#53583d',back:0xb8ba94});
  createSheet(rig,{id:'backing',x:-.84,top:1.48,width:1.00,height:2.96,depth:-.005,paper:'#dfcba9',ink:'#594936',back:0xb9a583});
- const pages=sections.map(config=>createSheet(rig,config));
+ const pages=sections.map(config=>createSheet(rig,config,artwork[config.id]));
 
  const tabMount=new THREE.Mesh(
   new THREE.BoxGeometry(.31,.28,.018),
