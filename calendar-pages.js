@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import {writePaperShape} from './paper-motion.js';
 
 export const sections = [
- {id:'about', x:-.82, top:1.46, width:1.42, height:1.33, depth:.185, paper:'#f2ebd8', back:0xe3d7be, bend:.95, sway:.025, artwork:'about-v2.webp'},
- {id:'works', x:.77, top:1.46, width:1.76, height:2.49, depth:.175, paper:'#f3ebd8', back:0xe1d6c3, bend:.82, sway:-.02, artwork:'project_3D_1.jpg', translucent:true},
- {id:'works-index', label:'Project · Contents', x:.73, top:1.43, width:1.87, height:2.64, depth:.101, paper:'#eae4d3', back:0xd2ced0, bend:.84, sway:.015, artwork:'project-index.webp'},
- {id:'contact', x:-.97, top:1.46, width:.83, height:2.65, depth:.11, paper:'#eee6d5', back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-01.jpg'},
- {id:'archive', x:1.87, top:1.40, width:.50, height:1.02, depth:.075, paper:'#eee4ca', back:0xd7c5a8, bend:1.45, sway:.095, artwork:'archive.jpg', printMargin:.007},
+ {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-v2.webp'},
+ {id:'works', x:.77, top:1.46, width:1.76, depth:.175, back:0xe1d6c3, bend:.82, sway:-.02, artwork:'project_3D_1.jpg', translucent:true},
+ {id:'works-index', label:'Project · Contents', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'project-index.webp'},
+ {id:'contact', x:-.97, top:.18, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-01.jpg'},
+ {id:'archive', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'archive.jpg'},
  {id:'date-slip', label:'月历小票', x:-.36, top:.37, width:.58, height:1.50, depth:.062, paper:'#e0dfc4', ink:'#343a2e', back:0xc3c4a9, angle:.038, bend:.92, sway:.036},
  {id:'ochre-sample', label:'赭色印样', x:1.21, top:-.89, width:.76, height:.54, depth:.043, paper:'#d29457', back:0xb78151, angle:.052, bend:.93, sway:-.036},
- {id:'creative', label:'Creative', x:.00, top:1.57, width:.88, height:.733, depth:.36, back:0xf3e0e6, angle:.16, bend:.95, sway:.042, artwork:'creative.webp', printMargin:0, cutout:true},
+ {id:'creative', label:'Creative', x:.00, top:1.57, width:.88, depth:.36, back:0xf3e0e6, angle:.16, bend:.95, sway:.042, artwork:'creative.webp', cutout:true},
 ];
 
 export const projects = [
@@ -36,24 +36,20 @@ export async function loadPaperArtwork() {
  return Object.fromEntries(entries);
 }
 
-function print(config, artwork) {
+function print(config) {
  const canvas=document.createElement('canvas');
  canvas.width=Math.round(config.width*440);
  canvas.height=Math.round(config.height*440);
  const ctx=canvas.getContext('2d');
  ctx.scale(440,440);
  const {width:w,height:h,ink,id}=config;
- if(!config.cutout){
-  ctx.globalAlpha=config.translucent?.68:1;
-  ctx.fillStyle=config.paper;
-  ctx.fillRect(0,0,w,h);
-  ctx.globalAlpha=1;
-  let seed=1061;
-  const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
-  for(let i=0;i<w*h*9300;i++){
-   ctx.fillStyle=i%3?'#59432414':'#ffffff42';
-   ctx.fillRect(random()*w,random()*h,.001+random()*.005,.001+random()*.003);
-  }
+ ctx.fillStyle=config.paper;
+ ctx.fillRect(0,0,w,h);
+ let seed=1061;
+ const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+ for(let i=0;i<w*h*9300;i++){
+  ctx.fillStyle=i%3?'#59432414':'#ffffff42';
+  ctx.fillRect(random()*w,random()*h,.001+random()*.005,.001+random()*.003);
  }
  const label=(value,x,y,size,face='Georgia',color=ink)=>{
   ctx.fillStyle=color;
@@ -65,24 +61,7 @@ function print(config, artwork) {
   ctx.lineWidth=.003;
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(to,y);ctx.stroke();
  };
- if(artwork){
-  const margin=config.printMargin??.025;
-  // The sheet begins at the binding, but its upper portion sits behind About.
-  const top=id==='contact'?1.39:margin;
-  const availableHeight=h-top-margin;
-  const scale=Math.min((w-2*margin)/artwork.naturalWidth,availableHeight/artwork.naturalHeight);
-  const width=artwork.naturalWidth*scale;
-  const height=artwork.naturalHeight*scale;
-  const left=(w-width)/2;
-  const y=top+(availableHeight-height)/2;
-  ctx.imageSmoothingQuality='high';
-  if(config.translucent){
-   ctx.clearRect(left,y,width,height);
-   ctx.globalAlpha=.94;
-  }
-  ctx.drawImage(artwork,left,y,width,height);
-  ctx.globalAlpha=1;
- }else if(id==='date-slip'){
+ if(id==='date-slip'){
   label('APRIL',.16,.43,.096,'Georgia');
   rule(.13,.48,w-.11,'#656b50');
   const firstDay=2; // April 2026 starts on Wednesday in a Monday-first grid.
@@ -143,15 +122,16 @@ function print(config, artwork) {
 
 function createSheet(rig, config, artwork) {
  const nx=24, ny=58;
- const {width:w,height:h}=config;
+ const aspect=artwork?artwork.naturalWidth/artwork.naturalHeight:null;
+ const w=config.width??config.height*aspect;
+ const h=artwork?w/aspect:config.height;
  const base=[], uv=[], indices=[];
  for(let row=0;row<=ny;row++){
   const t=row/ny;
   for(let col=0;col<=nx;col++){
    const u=col/nx;
    const roundEnd=Math.max(0,t-.94)/.06;
-   const scallop=config.id==='contact'?.012*(1+Math.cos(t*Math.PI*24)):0;
-   const edge=config.cutout?0:scallop+roundEnd*.012;
+   const edge=artwork?0:roundEnd*.012;
    base.push((u-.5)*(w-2*edge),-t*h,0);
    uv.push(u,1-t);
   }
@@ -165,10 +145,15 @@ function createSheet(rig, config, artwork) {
  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  geometry.setIndex(indices);
 
- const map=print(config,artwork);
+ const map=artwork?new THREE.Texture(artwork):print(config);
+ if(artwork){
+  map.colorSpace=THREE.SRGBColorSpace;
+  map.anisotropy=4;
+  map.needsUpdate=true;
+ }
  const material=new THREE.MeshStandardMaterial({
   map,roughness:.95,side:THREE.FrontSide,alphaTest:config.cutout?.45:0,
-  transparent:!!config.translucent,depthWrite:!config.translucent,shadowSide:THREE.DoubleSide,
+  transparent:!!config.translucent,opacity:config.translucent?.94:1,depthWrite:!config.translucent,shadowSide:THREE.DoubleSide,
  });
  const mesh=new THREE.Mesh(geometry,material);
  const restAngle=config.angle??0;
@@ -181,11 +166,10 @@ function createSheet(rig, config, artwork) {
  rig.add(mesh);
  let backMap=null, mask=null;
  if(config.cutout){
-  const front=map.image;
   const back=document.createElement('canvas');
-  back.width=front.width;back.height=front.height;
+  back.width=512;back.height=Math.round(back.width/aspect);
   const ctx=back.getContext('2d');
-  ctx.drawImage(front,0,0);
+  ctx.drawImage(artwork,0,0,back.width,back.height);
   mask=ctx.getImageData(0,0,back.width,back.height);
   ctx.globalCompositeOperation='source-in';
   ctx.fillStyle='#ffffff';
@@ -201,7 +185,7 @@ function createSheet(rig, config, artwork) {
   transparent:!!config.translucent,opacity:config.translucent?.68:1,depthWrite:!config.translucent,
  }));
  reverse.renderOrder=mesh.renderOrder;reverse.receiveShadow=true;mesh.add(reverse);
- const sheet={...config,mesh,mask,restAngle,base:new Float32Array(base),nx,ny,origin:mesh.position.clone(),corner:1,progress:0,hover:0};
+ const sheet={...config,width:w,height:h,mesh,mask,restAngle,base:new Float32Array(base),nx,ny,origin:mesh.position.clone(),corner:1,progress:0,hover:0};
  deformSheet(sheet,0);
  return sheet;
 }
@@ -225,7 +209,7 @@ export function deformSheet(sheet,progress,curl=0){
  sheet.curl=curl;
 }
 
-export function buildCalendar(rig, artwork={}) {
+export function buildCalendar(rig, artwork) {
  createSheet(rig,{id:'backing',x:.045,top:1.53,width:3.20,height:3.05,depth:-.115,paper:'#c9b392',ink:'#554735',back:0xaf9879});
  createSheet(rig,{id:'ledger',x:.66,top:1.48,width:1.90,height:2.96,depth:.011,paper:'#c4c9c3',back:0xb8bab5});
  createSheet(rig,{id:'backing',x:-.84,top:1.48,width:1.00,height:2.96,depth:-.005,paper:'#dfcba9',ink:'#594936',back:0xb9a583});
