@@ -83,18 +83,18 @@ async function boot(){try{
   loadPaperArtwork(),
   new GLTFLoader().loadAsync(new URL('./assets/calendar-hardware.glb',import.meta.url).href),
  ]);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
  stage.appendChild(renderer.domElement);
  calendarScene=new THREE.Scene();
  const pmrem=new THREE.PMREMGenerator(renderer);
  const env=new RoomEnvironment();
  calendarScene.environment=pmrem.fromScene(env,.04).texture;
- calendarScene.environmentIntensity=.35;
+ calendarScene.environmentIntensity=.40;
  env.dispose();
  pmrem.dispose();
 
- calendarScene.add(new THREE.HemisphereLight(0xfff8e5,0x746958,.8));
- const key=new THREE.DirectionalLight(0xfff4de,1.8);
+ calendarScene.add(new THREE.HemisphereLight(0xf6eee8,0x8d7c72,.75));
+ const key=new THREE.DirectionalLight(0xfff1e8,1.60);
  key.position.set(-3,6,8);
  key.castShadow=true;
  key.shadow.mapSize.set(2048,2048);
@@ -106,9 +106,18 @@ async function boot(){try{
  key.shadow.bias=-.0003;
  key.shadow.radius=5;
  calendarScene.add(key);
- const fill=new THREE.DirectionalLight(0xe6e8f3,.35);
+ const fill=new THREE.DirectionalLight(0xe7e6ed,.42);
  fill.position.set(5,1,3);
  calendarScene.add(fill);
+ const studioFloor=new THREE.Mesh(
+  new THREE.PlaneGeometry(80,80),
+  new THREE.ShadowMaterial({color:0x62564e,opacity:.17,depthWrite:false})
+ );
+ studioFloor.rotation.x=-Math.PI/2;
+ studioFloor.position.y=-2.14;
+ studioFloor.receiveShadow=true;
+ studioFloor.renderOrder=-1;
+ calendarScene.add(studioFloor);
  calendarCamera=new THREE.PerspectiveCamera(38,1,.1,50);
  calendarRig=new THREE.Group();
  calendarRig.name='portfolio-calendar';

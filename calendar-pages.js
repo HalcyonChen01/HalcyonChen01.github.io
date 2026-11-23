@@ -159,6 +159,32 @@ export function deformSheet(sheet,progress,curl=0){
  sheet.curl=curl;
 }
 
+function mountBackingBoard(rig) {
+ const grain=document.createElement('canvas');
+ grain.width=512;
+ grain.height=512;
+ const ctx=grain.getContext('2d');
+ ctx.fillStyle='#9b9b9b';
+ ctx.fillRect(0,0,grain.width,grain.height);
+ let seed=2819;
+ const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+ for(let i=0;i<16000;i++){
+  ctx.fillStyle=i%2?'#e8e8e875':'#56565666';
+  ctx.fillRect(random()*512,random()*512,.6+random()*3.0,.45+random());
+ }
+ const bumpMap=new THREE.CanvasTexture(grain);
+ bumpMap.anisotropy=4;
+ const face=new THREE.MeshStandardMaterial({color:0xc6b59f,roughness:.94,bumpMap,bumpScale:.014});
+ const edge=new THREE.MeshStandardMaterial({color:0xa4917e,roughness:.88});
+ const board=new THREE.Mesh(new THREE.BoxGeometry(3.24,3.04,.040),[edge,edge,edge,edge,face,face]);
+ board.name='calendar-backing-board';
+ board.position.set(.065,-.048,-.100);
+ board.castShadow=true;
+ board.receiveShadow=true;
+ rig.add(board);
+}
+
 export function buildCalendar(rig, artwork) {
+ mountBackingBoard(rig);
  return sections.map(config=>createSheet(rig,config,artwork[config.id]));
 }
