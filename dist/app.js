@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
-import {archive, buildCalendar, deformSheet, projects, sections} from './calendar-pages.js';
+import {archive, buildCalendar, deformSheet, projects} from './calendar-pages.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -11,7 +11,8 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const defaultYaw = THREE.MathUtils.degToRad(28);
-const yawLimits = [THREE.MathUtils.degToRad(-43), THREE.MathUtils.degToRad(48)];
+const yawParallax = THREE.MathUtils.degToRad(3);
+const pitchParallax = THREE.MathUtils.degToRad(1.5);
 const email = 'PeiyuHalcyonChen@outlook.com';
 const panels = {
  about: '<h2>Info · Peiyu Chen</h2><p>我是陈沛妤，专注三维视觉、动效和 AR / XR 体验。我的工作涵盖三维场景、灯光、动画与实时交互。</p><p>数字媒体背景，曾参与威尼斯双年展 AR 装置、Rokid AR 熊猫馆和 Vision Pro 空间体验。</p>',
@@ -21,9 +22,9 @@ const panels = {
 };
 
 let renderer, scene, camera, model, calendarRig, calendarScene, calendarCamera;
-let pages = [], selected = 'works', removed = [], tween = null, drag = null, hovered = null;
+let pages = [], selected = 'works', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
-let ready = false, compact = false;
+let ready = false;
 
 function collection(title, items) {
  return `<h2>${title}</h2><div class="work-list">${items.map(item =>
@@ -32,7 +33,7 @@ function collection(title, items) {
 }
 
 function openPanel(name) {
- selectPaper(name);
+ selected=name;
  $('#panel-body').innerHTML = panels[name];
  dialog.showModal();
  const copy = $('.copy-email');
@@ -95,11 +96,10 @@ async function boot(){try{
  }
  ready=true;
  $('#loading').remove();
- sync();
  resize();
  const canvas=renderer.domElement;
  canvas.tabIndex=0;
- canvas.setAttribute('aria-label','三维作品集日历。拖动或用方向键旋转视角，Home 恢复视角。');
+ canvas.setAttribute('aria-label','三维作品集日历。向上拖动翻页，向下拖动撕页。也可用上下方向键操作，按 Home 恢复纸页。');
  canvas.addEventListener('pointerdown',down);
  canvas.addEventListener('pointermove',move);
  canvas.addEventListener('pointerup',up);
@@ -107,7 +107,11 @@ async function boot(){try{
  canvas.addEventListener('lostpointercapture',cancel);
  canvas.addEventListener('pointerleave',()=>{
   hovered=null;
-  if(!drag)canvas.style.cursor='grab';
+  if(!drag){
+   targetYaw=defaultYaw;
+   targetPitch=0;
+   canvas.style.cursor='';
+  }
  });
  canvas.addEventListener('keydown',keys);
  new ResizeObserver(resize).observe(stage);
@@ -122,58 +126,39 @@ function resize() {
  if(!renderer || !calendarCamera)return;
  const w=stage.clientWidth, h=stage.clientHeight;
  const aspect=w/Math.max(1,h);
- compact=innerWidth<650;
- const propView=compact?5.1:4.15;
+ const compact=innerWidth<=650;
+ const propView=compact?Math.max(5.1,7.1/aspect):5.1;
  camera.left=-propView*aspect/2;
  camera.right=propView*aspect/2;
  camera.top=propView/2;
  camera.bottom=-propView/2;
  camera.updateProjectionMatrix();
 
- const view=compact?Math.max(4.8,6.1/aspect):Math.max(4.2,4.75/aspect);
+ // Leave room above the binding for the longest sheet to turn over.
+ const view=Math.max(6.9,4.95/aspect);
+ const distance=7;
  calendarCamera.aspect=aspect;
- calendarCamera.fov=THREE.MathUtils.radToDeg(2*Math.atan(view/12));
- calendarCamera.position.set(compact?.24:.04,compact?.33:.46,6);
- calendarCamera.lookAt(calendarCamera.position.x,calendarCamera.position.y-.07,0);
+ calendarCamera.fov=THREE.MathUtils.radToDeg(2*Math.atan(view/(2*distance)));
+ calendarCamera.position.set(compact?.60:.12,1.26,distance);
+ calendarCamera.lookAt(calendarCamera.position.x,calendarCamera.position.y,0);
+ calendarCamera.updateMatrixWorld();
  calendarCamera.updateProjectionMatrix();
  renderer.setSize(w,h);
 }
 
-function selectPaper(id) {
- selected=id;
- $('#paper-select').value=id;
- sync();
-}
-
 function currentPaper() {
- return pages.find(p=>p.id===selected && p.mesh.visible);
+ return pages.find(p=>p.id===selected && p.mesh.visible) ?? pages.find(p=>p.mesh.visible);
 }
 
-function sync() {
- const available=ready && !tween && !!currentPaper();
- $('#flip').disabled=!available;
- $('#tear').disabled=!available;
- $('#previous').disabled=!ready || !removed.length || !!tween;
- $('#reset').disabled=!ready;
- $('#paper-select').disabled=!ready;
- $('#paper-select').value=selected;
-}
-
-function animate(p, to, type, finish=()=>{}) {
+function animate(p, to, type) {
  hovered=null;
  p.hover=0;
- tween={p,from:p.progress,to,type,finish,start:performance.now(),duration:reducedMotion.matches?1:type==='tear'?870:1250};
- sync();
+ tween={p,from:p.progress,fromCurl:p.curl,to,type,start:performance.now(),duration:reducedMotion.matches?1:type==='tear'?870:1250};
 }
 
 function turn(type, p=currentPaper()) {
  if(!ready || tween || !p?.mesh.visible)return;
- animate(p,1,type,()=>{
-  p.mesh.visible=false;
-  removed.push(p);
-  const next=pages.find(sheet=>sheet.mesh.visible);
-  if(next)selectPaper(next.id);
- });
+ animate(p,1,type);
 }
 
 function restoreSheet(p) {
@@ -186,30 +171,16 @@ function restoreSheet(p) {
 
 function reset() {
  if(!ready)return;
- if(drag && renderer.domElement.hasPointerCapture(drag.pointerId))
-  renderer.domElement.releasePointerCapture(drag.pointerId);
+ const pointerId=drag?.pointerId;
  tween=drag=hovered=null;
- removed=[];
+ if(pointerId!==undefined && renderer.domElement.hasPointerCapture(pointerId))
+  renderer.domElement.releasePointerCapture(pointerId);
  pages.forEach(restoreSheet);
  targetYaw=defaultYaw;
  targetPitch=0;
- renderer.domElement.style.cursor='grab';
- selectPaper('works');
+ renderer.domElement.style.cursor='';
+ selected='works';
 }
-
-$('#paper-select').onchange=e=>selectPaper(e.target.value);
-$('#flip').onclick=()=>turn('flip');
-$('#tear').onclick=()=>turn('tear');
-$('#reset').onclick=reset;
-$('#previous').onclick=()=>{
- if(tween || !removed.length)return;
- const p=removed.pop();
- restoreSheet(p);
- selectPaper(p.id);
- deformSheet(p,.88);
- animate(p,0,'flip');
-};
-$('#open-paper').onclick=()=>openPanel(selected);
 
 function hit(event) {
  const rect=renderer.domElement.getBoundingClientRect();
@@ -223,13 +194,13 @@ function hit(event) {
 }
 
 function down(event) {
- if(!ready || event.button!==0 || drag)return;
+ if(!ready || event.button!==0 || drag || tween)return;
  const contact=hit(event);
+ if(!contact)return;
  hovered=null;
  drag={
   pointerId:event.pointerId,x:event.clientX,y:event.clientY,dy:0,
-  page:contact?.p,corner:contact?.corner,mode:null,
-  yaw:targetYaw,pitch:targetPitch,
+  page:contact.p,corner:contact.corner,moved:false,lifting:false,
  };
  renderer.domElement.setPointerCapture(event.pointerId);
  renderer.domElement.style.cursor='grabbing';
@@ -239,27 +210,26 @@ function move(event) {
  if(!ready)return;
  const canvas=renderer.domElement;
  if(!drag){
-  hovered=event.pointerType==='mouse'?hit(event)?.p:null;
-  canvas.style.cursor=hovered?'pointer':'grab';
+  if(tween || event.pointerType!=='mouse' || event.buttons!==0)return;
+  hovered=hit(event)?.p;
+  targetYaw=defaultYaw+pointer.x*yawParallax;
+  targetPitch=-pointer.y*pitchParallax;
+  canvas.style.cursor=hovered?'grab':'';
   return;
  }
  if(drag.pointerId!==event.pointerId)return;
  const dx=event.clientX-drag.x, dy=event.clientY-drag.y;
  drag.dy=dy;
- if(!drag.mode && Math.hypot(dx,dy)>8){
-  drag.mode=drag.page && !tween && !event.shiftKey && Math.abs(dy)>Math.abs(dx)*1.12?'paper':'view';
-  if(drag.mode==='paper'){
-   selectPaper(drag.page.id);
-   drag.page.corner=drag.corner;
-   drag.page.hover=0;
-   drag.page.mesh.rotation.set(0,0,0);
-  }
+ drag.moved ||= Math.hypot(dx,dy)>8;
+ const p=drag.page;
+ if(!drag.lifting && Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)){
+  drag.lifting=true;
+  selected=p.id;
+  p.corner=drag.corner;
+  p.hover=0;
+  p.mesh.rotation.z=0;
  }
- if(drag.mode==='view'){
-  targetYaw=THREE.MathUtils.clamp(drag.yaw+dx*.006,...yawLimits);
-  targetPitch=THREE.MathUtils.clamp(drag.pitch+dy*.004,-.27,.27);
- }else if(drag.mode==='paper'){
-  const p=drag.page;
+ if(drag.lifting){
   if(dy<0)deformSheet(p,Math.min(.85,-dy/(stage.clientHeight*.44)));
   else deformSheet(p,0,Math.min(.8,dy/115));
  }
@@ -267,55 +237,46 @@ function move(event) {
 
 function up(event) {
  if(!drag || drag.pointerId!==event.pointerId)return;
- const {page,mode,dy,corner}=drag;
+ const {page,moved,lifting,dy,corner}=drag;
  drag=null;
- renderer.domElement.style.cursor='grab';
- if(!mode && page){
+ renderer.domElement.style.cursor='';
+ if(!moved){
   page.corner=corner;
   openPanel(page.id);
- }else if(mode==='paper'){
+ }else if(lifting){
   if(dy>55)turn('tear',page);
   else if(page.progress>.16)turn('flip',page);
   else animate(page,0,'flip');
- }else if(mode==='view' && event.pointerType==='mouse'){
-  hovered=hit(event)?.p;
-  if(hovered)renderer.domElement.style.cursor='pointer';
  }
 }
 
 function cancel(event) {
  if(!drag || drag.pointerId!==event.pointerId)return;
- const {page,mode}=drag;
+ const {page,lifting}=drag;
  drag=null;
- renderer.domElement.style.cursor='grab';
- if(mode==='paper')animate(page,0,'flip');
+ renderer.domElement.style.cursor='';
+ if(lifting)animate(page,0,'flip');
 }
 
 function keys(event) {
- const angles={
-  ArrowLeft:[-.11,0],ArrowRight:[.11,0],
-  ArrowUp:[0,-.08],ArrowDown:[0,.08],
- };
- const angle=angles[event.key];
- if(!angle && event.key!=='Home')return;
+ if(!['ArrowUp','ArrowDown','Home'].includes(event.key))return;
  event.preventDefault();
- targetYaw=angle?THREE.MathUtils.clamp(targetYaw+angle[0],...yawLimits):defaultYaw;
- targetPitch=angle?THREE.MathUtils.clamp(targetPitch+angle[1],-.27,.27):0;
+ if(event.key==='Home')reset();
+ else if(!drag && !event.repeat)turn(event.key==='ArrowUp'?'flip':'tear');
 }
 
 function tick(now) {
  const dt=Math.min(.05,(now-(previousTime||now))/1000);
  previousTime=now;
  const damping=reducedMotion.matches?1:1-Math.exp(-13*dt);
- calendarRig.rotation.y+=(targetYaw-calendarRig.rotation.y)*damping;
- calendarRig.rotation.x+=(targetPitch-calendarRig.rotation.x)*damping;
- if(compact){
-  calendarCamera.position.x=.24-calendarRig.rotation.y*.28;
-  calendarCamera.lookAt(calendarCamera.position.x,calendarCamera.position.y-.07,0);
-  calendarCamera.updateMatrixWorld();
+ if(!drag && !tween && !dialog.open){
+  const yaw=reducedMotion.matches?defaultYaw:targetYaw;
+  const pitch=reducedMotion.matches?0:targetPitch;
+  calendarRig.rotation.y+=(yaw-calendarRig.rotation.y)*damping;
+  calendarRig.rotation.x+=(pitch-calendarRig.rotation.x)*damping;
  }
  for(const p of pages){
-  if(!p.mesh.visible || tween?.p===p || (drag?.mode==='paper' && drag.page===p))continue;
+  if(!p.mesh.visible || tween?.p===p || (drag?.lifting && drag.page===p))continue;
   const target=hovered===p && !drag && !dialog.open && !reducedMotion.matches?1:0;
   if(p.hover===target)continue;
   p.hover+= (target-p.hover)*damping;
@@ -329,20 +290,19 @@ function tick(now) {
   const eased=t*t*(3-2*t);
   p.mesh.rotation.z*=1-damping;
   if(a.type==='tear'){
-   deformSheet(p,.08*Math.sin(eased*Math.PI),.45+eased*.35);
+   deformSheet(p,.08*Math.sin(eased*Math.PI),a.fromCurl*(1-eased)+eased*.8);
    p.mesh.position.y=p.origin.y-eased*5;
    p.mesh.position.x=p.origin.x+eased*.6;
    p.mesh.position.z=p.origin.z+Math.sin(eased*Math.PI)*.45;
    p.mesh.rotation.z=-eased*.40;
    p.mesh.rotation.x=eased*.32;
   }else{
-   deformSheet(p,a.from+(a.to-a.from)*eased);
+   deformSheet(p,a.from+(a.to-a.from)*eased,a.fromCurl*(1-eased));
   }
   if(t===1){
    tween=null;
    if(a.to===0)restoreSheet(p);
-   a.finish();
-   sync();
+   else p.mesh.visible=false;
   }
  }
  renderer.clear();
