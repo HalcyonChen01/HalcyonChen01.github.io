@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {archive, buildCalendar, deformSheet, projects} from './calendar-pages.js';
 
@@ -10,7 +8,7 @@ const dialog = $('#info');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-const defaultYaw = THREE.MathUtils.degToRad(28);
+const defaultYaw = THREE.MathUtils.degToRad(15);
 const yawParallax = THREE.MathUtils.degToRad(3);
 const pitchParallax = THREE.MathUtils.degToRad(1.5);
 const email = 'PeiyuHalcyonChen@outlook.com';
@@ -21,7 +19,7 @@ const panels = {
  archive: collection('Archive', archive),
 };
 
-let renderer, scene, camera, model, calendarRig, calendarScene, calendarCamera;
+let renderer, calendarRig, calendarScene, calendarCamera;
 let pages = [], selected = 'works', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
@@ -57,43 +55,39 @@ dialog.addEventListener('click', event => {
     event.clientY < rect.top || event.clientY > rect.bottom)dialog.close();
 });
 
-async function boot(){try{
+function boot(){try{
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  stage.appendChild(renderer.domElement);
- scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-4.5,4.5,2.6,-2.6,.1,50);camera.position.set(.25,.6,12);camera.lookAt(.25,.45,0);
- const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();pmrem.dispose();scene.environmentIntensity=.35;
- scene.add(new THREE.HemisphereLight(0xfff8e5,0x746958,.8));
- const key=new THREE.DirectionalLight(0xfff4de,1.8);key.position.set(-3,6,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-5;key.shadow.normalBias=.035;key.shadow.bias=-.0003;key.shadow.radius=5;scene.add(key);
- const fill=new THREE.DirectionalLight(0xe6e8f3,.35);fill.position.set(5,1,3);scene.add(fill);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({color:0x625a47,opacity:.2}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.95;floor.receiveShadow=true;scene.add(floor);
- const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);const gltf=await loader.loadAsync('./assets/calendar.glb');model=gltf.scene;scene.add(model);
- const mats={metal:new THREE.MeshStandardMaterial({color:0x5a5d53,roughness:.38,metalness:.8}),paper:new THREE.MeshStandardMaterial({color:0xbcb08e,roughness:1,side:THREE.DoubleSide}),olive:new THREE.MeshStandardMaterial({color:0x727e55,roughness:.58,metalness:.12}),pink:new THREE.MeshStandardMaterial({color:0xc49aa4,roughness:.45}),plastic:new THREE.MeshPhysicalMaterial({color:0xf0e7d4,metalness:.1,roughness:.2,iridescence:.9,iridescenceIOR:1.45,clearcoat:1}),black:new THREE.MeshStandardMaterial({color:0x4c5048,roughness:.5,metalness:.25})};
- model.traverse(o=>{if(!o.isMesh)return;let names=[];for(let n=o;n;n=n.parent)names.push(n.name);let path=names.join('/');o.castShadow=true;o.receiveShadow=true;
-  if(/^(1|6|womi|about|alp)$/.test(o.name)){o.visible=false;return;}
-  o.material=mats.plastic;if(/夹子|huan|扫描|管道/.test(path))o.material=mats.metal;
-  if(/calender/.test(path))o.material=mats.paper;
-  if(/磁带/.test(path))o.material=mats.black;
-  if(/cd/.test(path))o.material=mats.plastic;
-  if(/sticker|球体|细分曲面_2|细分曲面\.2/.test(path))o.material=mats.pink;
-  if(/挤压/.test(o.name)&&!/磁带/.test(path))o.material=mats.olive;
- });
- // Rotate only the calendar assembly. All surrounding props stay in place.
- calendarScene=new THREE.Scene();calendarScene.environment=scene.environment;calendarScene.environmentIntensity=scene.environmentIntensity;
- scene.children.filter(o=>o.isLight).forEach(o=>calendarScene.add(o.clone()));
- calendarCamera=new THREE.PerspectiveCamera(38,1,.1,50);calendarCamera.position.set(.25,.525,6);calendarCamera.lookAt(.25,.45,0);
+ calendarScene=new THREE.Scene();
+ const pmrem=new THREE.PMREMGenerator(renderer);
+ const env=new RoomEnvironment();
+ calendarScene.environment=pmrem.fromScene(env,.04).texture;
+ calendarScene.environmentIntensity=.35;
+ env.dispose();
+ pmrem.dispose();
+
+ calendarScene.add(new THREE.HemisphereLight(0xfff8e5,0x746958,.8));
+ const key=new THREE.DirectionalLight(0xfff4de,1.8);
+ key.position.set(-3,6,8);
+ key.castShadow=true;
+ key.shadow.mapSize.set(2048,2048);
+ key.shadow.camera.left=-6;
+ key.shadow.camera.right=6;
+ key.shadow.camera.top=6;
+ key.shadow.camera.bottom=-5;
+ key.shadow.normalBias=.035;
+ key.shadow.bias=-.0003;
+ key.shadow.radius=5;
+ calendarScene.add(key);
+ const fill=new THREE.DirectionalLight(0xe6e8f3,.35);
+ fill.position.set(5,1,3);
+ calendarScene.add(fill);
+ calendarCamera=new THREE.PerspectiveCamera(38,1,.1,50);
  calendarRig=new THREE.Group();
  calendarRig.name='portfolio-calendar';
  calendarRig.rotation.y=defaultYaw;
  calendarScene.add(calendarRig);
- renderer.autoClear=false;
- const oldCalendarParts=model.children.filter(o=>o.name==='扫描'||/^夹子|^huan/.test(o.name)||o.name==='calender'||o.name==='细分曲面1_1');
- oldCalendarParts.forEach(part=>{part.visible=false;});
  pages=buildCalendar(calendarRig);
- // Small printed inserts dress the original blank hanging props.
- for(const [px,py,rz,words,bg] of [[-2.91,.83,-.12,['PEIYU','ARCHIVE','2026'],'#a2ac8a'],[2.67,.88,.4,['IDEAS','IN MOTION','KEEP CREATING'],'#c6a9b8']]){
-  const c=document.createElement('canvas');c.width=384;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,384,512);ctx.fillStyle='#343b32';ctx.fillRect(22,30,340,160);ctx.fillStyle='#eee7d7';ctx.font='36px Georgia';ctx.fillText(words[0],42,99);ctx.font='25px Arial';ctx.fillText(words[1],42,150);ctx.fillStyle='#343b32';ctx.font='21px Arial';ctx.fillText(words[2],30,271);for(let i=0;i<42;i++)ctx.fillRect(30+i*7,330,2+(i%3),80);ctx.font='18px Georgia';ctx.fillText('A little collection.',30,468);
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Mesh(new THREE.PlaneGeometry(.53,.72),new THREE.MeshStandardMaterial({map:tex,roughness:.8,side:THREE.DoubleSide}));label.position.set(px,py,.43);label.rotation.z=rz;label.castShadow=true;scene.add(label);
- }
  ready=true;
  $('#loading').remove();
  resize();
@@ -126,20 +120,12 @@ function resize() {
  if(!renderer || !calendarCamera)return;
  const w=stage.clientWidth, h=stage.clientHeight;
  const aspect=w/Math.max(1,h);
- const compact=innerWidth<=650;
- const propView=compact?Math.max(5.1,7.1/aspect):5.1;
- camera.left=-propView*aspect/2;
- camera.right=propView*aspect/2;
- camera.top=propView/2;
- camera.bottom=-propView/2;
- camera.updateProjectionMatrix();
-
- // Leave room above the binding for the longest sheet to turn over.
- const view=Math.max(6.9,4.95/aspect);
+ // Keep the calendar centered and leave clearance for a fully raised page.
+ const view=Math.max(9.5,5.55/aspect);
  const distance=7;
  calendarCamera.aspect=aspect;
  calendarCamera.fov=THREE.MathUtils.radToDeg(2*Math.atan(view/(2*distance)));
- calendarCamera.position.set(compact?.60:.12,1.26,distance);
+ calendarCamera.position.set(.17,.065,distance);
  calendarCamera.lookAt(calendarCamera.position.x,calendarCamera.position.y,0);
  calendarCamera.updateMatrixWorld();
  calendarCamera.updateProjectionMatrix();
@@ -305,9 +291,6 @@ function tick(now) {
    else p.mesh.visible=false;
   }
  }
- renderer.clear();
- renderer.render(scene,camera);
- renderer.clearDepth();
  renderer.render(calendarScene,calendarCamera);
 }
 boot();
