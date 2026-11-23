@@ -155,6 +155,7 @@ export function deformSheet(sheet,progress,curl=0){
  geometry.computeVertexNormals();
  geometry.computeBoundingSphere();
  sheet.progress=progress;
+ sheet.curl=curl;
 }
 
 export function buildCalendar(rig) {
@@ -183,8 +184,8 @@ export function buildCalendar(rig) {
   rig.add(ring);
  }
  for(const x of [-1.14,1.18]){
-  const thread=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,2.8,8),metal);
-  thread.position.set(x,3.02,.011);
+  const thread=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,1.52,8),metal);
+  thread.position.set(x,2.38,.011);
   rig.add(thread);
  }
  return pages;
