@@ -183,10 +183,5 @@ export function buildCalendar(rig) {
   ring.castShadow=true;
   rig.add(ring);
  }
- for(const x of [-1.14,1.18]){
-  const thread=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,1.52,8),metal);
-  thread.position.set(x,2.38,.011);
-  rig.add(thread);
- }
  return pages;
 }
