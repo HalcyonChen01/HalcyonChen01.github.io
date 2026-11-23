@@ -7,7 +7,6 @@ export const sections = [
  {id:'works-index', label:'Project · Contents', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'project-index.webp'},
  {id:'contact', x:-.97, top:.18, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-01.jpg'},
  {id:'archive', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'archive.jpg'},
- {id:'date-slip', label:'月历小票', x:-.36, top:.37, width:.58, height:1.50, depth:.062, paper:'#e0dfc4', ink:'#343a2e', back:0xc3c4a9, angle:.038, bend:.92, sway:.036},
  {id:'ochre-sample', label:'赭色印样', x:1.21, top:-.89, width:.76, height:.54, depth:.043, paper:'#d29457', back:0xb78151, angle:.052, bend:.93, sway:-.036},
  {id:'creative', label:'Creative', x:.00, top:1.57, width:.88, depth:.36, back:0xf3e0e6, angle:.16, bend:.95, sway:.042, artwork:'creative.webp', cutout:true},
 ];
@@ -42,7 +41,7 @@ function print(config) {
  canvas.height=Math.round(config.height*440);
  const ctx=canvas.getContext('2d');
  ctx.scale(440,440);
- const {width:w,height:h,ink,id}=config;
+ const {width:w,height:h}=config;
  ctx.fillStyle=config.paper;
  ctx.fillRect(0,0,w,h);
  let seed=1061;
@@ -51,43 +50,11 @@ function print(config) {
   ctx.fillStyle=i%3?'#59432414':'#ffffff42';
   ctx.fillRect(random()*w,random()*h,.001+random()*.005,.001+random()*.003);
  }
- const label=(value,x,y,size,face='Georgia',color=ink)=>{
-  ctx.fillStyle=color;
-  ctx.font=`${size}px ${face}`;
-  ctx.fillText(value,x,y);
- };
- const rule=(x,y,to,color=ink)=>{
+ const rule=(x,y,to,color)=>{
   ctx.strokeStyle=color;
   ctx.lineWidth=.003;
   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(to,y);ctx.stroke();
  };
- if(id==='date-slip'){
-  label('APRIL',.16,.43,.096,'Georgia');
-  rule(.13,.48,w-.11,'#656b50');
-  const firstDay=2; // April 2026 starts on Wednesday in a Monday-first grid.
-  for(let date=1;date<=30;date++){
-   const cell=firstDay+date-1;
-   const x=.134+cell%7*.049;
-   const y=.585+Math.floor(cell/7)*.098;
-   label(String(date),x,y,.033,'Arial');
-  }
-  ctx.strokeStyle='#a05b44';
-  ctx.lineWidth=.008;
-  ctx.beginPath();
-  ctx.ellipse(.30,.764,.056,.037,-.12,0,Math.PI*2);
-  ctx.stroke();
-  rule(.13,1.12,w-.11,'#656b50');
- }else if(id==='woodcut'){
-  ctx.fillStyle='#365549';
-  for(let y=.08;y<h;y+=.079)for(let x=.024;x<w;x+=.045){
-   ctx.beginPath();
-   ctx.moveTo(x,y);
-   ctx.lineTo(x+.039,y);
-   ctx.lineTo(x+.020,y+.057);
-   ctx.closePath();
-   ctx.fill();
-  }
- }else if(id==='ochre-sample'){
   ctx.strokeStyle='#a36b3777';
   ctx.lineWidth=.013;
   for(let radius=.09;radius<.57;radius+=.066){
@@ -97,23 +64,6 @@ function print(config) {
   }
   rule(.06,.085,w-.06,'#6d492a');
   rule(.06,h-.077,w-.06,'#6d492a');
- }else if(id==='paper-tape'){
-  ctx.fillStyle='#b57e361b';
-  for(let x=.012;x<w;x+=.017)ctx.fillRect(x,0,.004,h);
- }else if(id==='ledger'){
-  ctx.strokeStyle='#52607052';
-  ctx.lineWidth=.012;
-  for(let i=-h;i<w;i+=.105){
-   ctx.beginPath();
-   ctx.moveTo(i,0);
-   ctx.lineTo(i+h*.46,h*.50);
-   ctx.lineTo(i,h);
-   ctx.stroke();
-  }
- }else if(id==='backing'){
-  ctx.strokeStyle='#695c484a';ctx.lineWidth=.004;ctx.strokeRect(.055,.08,w-.11,h-.16);
-  label('PEIYU CHEN',.15,h-.115,.064,'Arial','#76634b');
- }
  const texture=new THREE.CanvasTexture(canvas);
  texture.colorSpace=THREE.SRGBColorSpace;
  texture.anisotropy=4;
@@ -210,51 +160,5 @@ export function deformSheet(sheet,progress,curl=0){
 }
 
 export function buildCalendar(rig, artwork) {
- createSheet(rig,{id:'backing',x:.045,top:1.53,width:3.20,height:3.05,depth:-.115,paper:'#c9b392',ink:'#554735',back:0xaf9879});
- createSheet(rig,{id:'ledger',x:.66,top:1.48,width:1.90,height:2.96,depth:.011,paper:'#c4c9c3',back:0xb8bab5});
- createSheet(rig,{id:'backing',x:-.84,top:1.48,width:1.00,height:2.96,depth:-.005,paper:'#dfcba9',ink:'#594936',back:0xb9a583});
- const collage=[
-  {id:'woodcut',x:-.96,top:.30,width:1.12,height:1.72,depth:.034,paper:'#a8b39b',back:0x98a68d,angle:-.025},
-  {id:'paper-tape',x:-1.33,top:-1.21,width:.38,height:.09,depth:.084,paper:'#e2b55d',back:0xd8b880,angle:.18},
-  {id:'paper-tape',x:.52,top:-1.15,width:.43,height:.105,depth:.063,paper:'#dfaa4a',back:0xd1ac73,angle:-.14},
- ];
- for(const piece of collage)createSheet(rig,piece);
- const pages=sections.map(config=>createSheet(rig,config,artwork[config.id]));
-
- const tabMount=new THREE.Mesh(
-  new THREE.BoxGeometry(.31,.28,.018),
-  new THREE.MeshStandardMaterial({color:0x9c4c31,roughness:.97})
- );
- tabMount.position.set(1.64,1.18,-.04);
- rig.add(tabMount);
-
- const metal=new THREE.MeshStandardMaterial({color:0x625c4f,metalness:.82,roughness:.32});
- const bar=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,3.30,16),metal);
- bar.rotation.z=Math.PI/2;
- bar.position.set(.04,1.625,.01);
- rig.add(bar);
- for(const x of [-1.27,-.45,.40,1.18]){
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.112,.014,12,40),metal);
-  ring.rotation.y=Math.PI/2;
-  ring.position.set(x,1.515,.085);
-  ring.castShadow=true;
-  rig.add(ring);
- }
- const springMetal=new THREE.MeshStandardMaterial({color:0x887954,metalness:.76,roughness:.34});
- const clampBody=new THREE.BoxGeometry(.164,.13,.055);
- const clampPlate=new THREE.BoxGeometry(.183,.028,.067);
- for(const x of [-1.44,1.51]){
-  const clamp=new THREE.Mesh(clampBody,metal);
-  clamp.position.set(x,1.535,.213);
-  clamp.rotation.z=x<0?-.08:.06;
-  clamp.castShadow=true;
-  const lip=new THREE.Mesh(clampPlate,springMetal);
-  lip.position.y=-.057;
-  clamp.add(lip);
-  const hinge=new THREE.Mesh(new THREE.TorusGeometry(.046,.010,10,24),springMetal);
-  hinge.rotation.y=Math.PI/2;
-  hinge.position.set(x,1.615,.057);
-  rig.add(clamp,hinge);
- }
- return pages;
+ return sections.map(config=>createSheet(rig,config,artwork[config.id]));
 }

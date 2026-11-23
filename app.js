@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {archive, buildCalendar, deformSheet, hasPaperAt, loadPaperArtwork, projects} from './calendar-pages.js';
+import {mountCalendarHardware, mountStarGarland} from './calendar-hardware.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -20,7 +22,7 @@ const panels = {
  archive: collection('Archive', archive),
 };
 
-let renderer, calendarRig, calendarScene, calendarCamera;
+let renderer, calendarRig, calendarScene, calendarCamera, starGarland;
 let pages = [], selected = 'works', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
@@ -77,7 +79,10 @@ dialog.addEventListener('click', event => {
 });
 
 async function boot(){try{
- const artwork=await loadPaperArtwork();
+ const [artwork,hardware]=await Promise.all([
+  loadPaperArtwork(),
+  new GLTFLoader().loadAsync(new URL('./assets/calendar-hardware.glb',import.meta.url).href),
+ ]);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  stage.appendChild(renderer.domElement);
  calendarScene=new THREE.Scene();
@@ -110,6 +115,8 @@ async function boot(){try{
  calendarRig.rotation.y=defaultYaw;
  calendarScene.add(calendarRig);
  pages=buildCalendar(calendarRig,artwork);
+ mountCalendarHardware(calendarRig,hardware.scene,calendarScene.environment);
+ starGarland=mountStarGarland(calendarRig);
  ready=true;
  $('#loading').remove();
  resize();
@@ -144,11 +151,11 @@ function resize() {
  const w=stage.clientWidth, h=stage.clientHeight;
  const aspect=w/Math.max(1,h);
  // The broad view fills the height; narrower screens fit the full paper width.
- const view=Math.max(3.95,4.45/aspect);
+ const view=Math.max(4.55,4.45/aspect);
  const distance=7;
  calendarCamera.aspect=aspect;
  calendarCamera.fov=THREE.MathUtils.radToDeg(2*Math.atan(view/(2*distance)));
- calendarCamera.position.set(.17,.065,distance);
+ calendarCamera.position.set(.17,-.038,distance);
  calendarCamera.lookAt(calendarCamera.position.x,calendarCamera.position.y,0);
  calendarCamera.updateMatrixWorld();
  calendarCamera.updateProjectionMatrix();
@@ -286,6 +293,8 @@ function tick(now) {
   calendarRig.rotation.y+=(yaw-calendarRig.rotation.y)*damping;
   calendarRig.rotation.x+=(pitch-calendarRig.rotation.x)*damping;
  }
+ const swing=reducedMotion.matches?0:Math.sin(now*.00165)*.018+(defaultYaw-calendarRig.rotation.y)*.4;
+ starGarland.rotation.z+=(swing-starGarland.rotation.z)*damping*.45;
  for(const p of pages){
   if(!p.mesh.visible || tween?.p===p || (drag?.lifting && drag.page===p))continue;
   const target=hovered===p && !drag && !dialog.open && !reducedMotion.matches?1:0;
