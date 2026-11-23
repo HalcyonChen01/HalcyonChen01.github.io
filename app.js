@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
-import {archive, buildCalendar, deformSheet, loadPaperArtwork, projects} from './calendar-pages.js';
+import {archive, buildCalendar, deformSheet, hasPaperAt, loadPaperArtwork, projects} from './calendar-pages.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -44,6 +44,25 @@ function openPanel(name) {
    $('.copy-status').textContent = '请选中并复制上方邮箱';
   }
  };
+}
+
+function openPaper(page) {
+ if(panels[page.id]){
+  openPanel(page.id);
+  return;
+ }
+
+ selected=page.id;
+ const title=document.createElement('h2');
+ title.textContent=page.label;
+ const preview=document.createElement('img');
+ preview.className='paper-preview';
+ preview.alt=page.label;
+ preview.src=page.artwork
+  ? new URL('./assets/paper/'+page.artwork,import.meta.url).href
+  : page.mesh.material.map.image.toDataURL();
+ $('#panel-body').replaceChildren(title,preview);
+ dialog.showModal();
 }
 
 document.querySelectorAll('[data-panel]').forEach(button =>
@@ -154,7 +173,7 @@ function turn(type, p=currentPaper()) {
 function restoreSheet(p) {
  p.mesh.visible=true;
  p.mesh.position.copy(p.origin);
- p.mesh.rotation.set(0,0,0);
+ p.mesh.rotation.set(0,0,p.restAngle);
  p.hover=0;
  p.corner=1;
  deformSheet(p,0);
@@ -178,10 +197,11 @@ function hit(event) {
  pointer.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
  raycaster.setFromCamera(pointer,calendarCamera);
  const visible=pages.filter(p=>p.mesh.visible && p!==tween?.p);
- const contact=raycaster.intersectObjects(visible.map(p=>p.mesh),true)[0];
- if(!contact)return null;
- const p=visible.find(p=>p.mesh===contact.object || p.mesh===contact.object.parent);
- return {p, corner:contact.uv?.x<.5?-1:1};
+ for(const contact of raycaster.intersectObjects(visible.map(p=>p.mesh),true)){
+  const p=visible.find(page=>page.mesh===contact.object || page.mesh===contact.object.parent);
+  if(p && hasPaperAt(p,contact.uv))return {p,corner:contact.uv.x<.5?-1:1};
+ }
+ return null;
 }
 
 function down(event) {
@@ -218,7 +238,7 @@ function move(event) {
   selected=p.id;
   p.corner=drag.corner;
   p.hover=0;
-  p.mesh.rotation.z=0;
+  p.mesh.rotation.z=p.restAngle;
  }
  if(drag.lifting){
   if(dy<0)deformSheet(p,Math.min(.85,-dy/(stage.clientHeight*.44)));
@@ -233,7 +253,7 @@ function up(event) {
  renderer.domElement.style.cursor='';
  if(!moved){
   page.corner=corner;
-  openPanel(page.id);
+  openPaper(page);
  }else if(lifting){
   if(dy>55)turn('tear',page);
   else if(page.progress>.16)turn('flip',page);
@@ -272,20 +292,20 @@ function tick(now) {
   if(p.hover===target)continue;
   p.hover+= (target-p.hover)*damping;
   if(Math.abs(target-p.hover)<.001)p.hover=target;
-  p.mesh.rotation.z=p.sway*p.hover;
+  p.mesh.rotation.z=p.restAngle+p.sway*p.hover;
   deformSheet(p,0,p.bend*p.hover);
  }
  if(tween){
   const a=tween, p=a.p;
   const t=Math.min(1,(now-a.start)/a.duration);
   const eased=t*t*(3-2*t);
-  p.mesh.rotation.z*=1-damping;
+  p.mesh.rotation.z+=(p.restAngle-p.mesh.rotation.z)*damping;
   if(a.type==='tear'){
    deformSheet(p,.08*Math.sin(eased*Math.PI),a.fromCurl*(1-eased)+eased*.8);
    p.mesh.position.y=p.origin.y-eased*5;
    p.mesh.position.x=p.origin.x+eased*.6;
    p.mesh.position.z=p.origin.z+Math.sin(eased*Math.PI)*.45;
-   p.mesh.rotation.z=-eased*.40;
+   p.mesh.rotation.z=p.restAngle-eased*.40;
    p.mesh.rotation.x=eased*.32;
   }else{
    deformSheet(p,a.from+(a.to-a.from)*eased,a.fromCurl*(1-eased));
