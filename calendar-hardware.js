@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
 const railHeight=1.615;
+const railDepth=.145;
+const starX=-.39;
+const starDepth=.010;
 
 export function mountCalendarHardware(rig, hardware, environment) {
  const polished=new THREE.MeshStandardMaterial({
@@ -15,7 +18,7 @@ export function mountCalendarHardware(rig, hardware, environment) {
 
  const rail=hardware.getObjectByName('rail');
  rail.scale.x*=1.2;
- rail.position.set(.13,rail.position.y+.064,.145);
+ rail.position.set(.13,rail.position.y+.064,railDepth);
  rail.material=polished;
  rail.castShadow=true;
  rig.add(rail);
@@ -24,7 +27,7 @@ export function mountCalendarHardware(rig, hardware, environment) {
  for(const x of [bounds.min.x,bounds.max.x]){
   const cap=new THREE.Mesh(caps,brass);
   cap.scale.x=.8;
-  cap.position.set(x,railHeight,.145);
+  cap.position.set(x,railHeight,railDepth);
   rig.add(cap);
  }
 
@@ -51,22 +54,24 @@ export function mountCalendarHardware(rig, hardware, environment) {
   rig.add(thread);
  }
 
- const loop=new THREE.TorusGeometry(.053,.0055,10,32);
+ const loopRadius=.053;
+ const loop=new THREE.TorusGeometry(loopRadius,.0055,10,32);
  const archiveLoop=new THREE.Mesh(loop,polished);
  archiveLoop.position.set(1.87,1.511,.127);
  archiveLoop.scale.y=2.05;
  archiveLoop.rotation.y=Math.PI/2;
  rig.add(archiveLoop);
  const starLoop=new THREE.Mesh(loop,brass);
- starLoop.position.set(-.39,railHeight,.197);
+ starLoop.position.set(starX,railHeight,(railDepth+starDepth)/2);
  starLoop.rotation.y=Math.PI/2;
+ starLoop.scale.x=(railDepth-starDepth)/(loopRadius*2);
  rig.add(starLoop);
 }
 
 export function mountStarGarland(rig) {
  const chain=new THREE.Group();
  chain.name='star-garland';
- chain.position.set(-.39,railHeight,.252);
+ chain.position.set(starX,railHeight,starDepth);
  rig.add(chain);
 
  const outline=new THREE.Shape();
