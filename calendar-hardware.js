@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const railHeight=1.615;
 const railDepth=.145;
 const starX=-.39;
-const starDepth=.010;
+const starDepth=-.010;
 
 export function mountCalendarHardware(rig, hardware, environment) {
  const polished=new THREE.MeshStandardMaterial({
