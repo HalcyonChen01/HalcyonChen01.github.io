@@ -5,6 +5,7 @@ export const sections = [
  {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-v2.webp'},
  {id:'works', x:.77, top:1.46, width:1.76, depth:.175, back:0xe1d6c3, bend:.82, sway:-.02, artwork:'project_3D_1.jpg', translucent:true},
  {id:'works-index', label:'Project · Contents', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'project-index.webp'},
+ {id:'works-3d', label:'Works / 3D', x:.73, top:1.43, width:1.87, depth:.063, back:0xe0ceb2, bend:.84, sway:.015, artwork:'project-3d.webp', cutout:true},
  {id:'contact', x:-.97, top:.18, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-01.jpg'},
  {id:'archive', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'archive.jpg'},
  {id:'ochre-sample', label:'赭色印样', x:1.21, top:-.89, width:.76, height:.54, depth:.043, paper:'#d29457', back:0xb78151, angle:.052, bend:.93, sway:-.036},
