@@ -4,6 +4,7 @@ import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {archive, buildCalendar, deformSheet, hasPaperAt, loadPaperArtwork, projects} from './calendar-pages.js';
 import {mountCalendarHardware, mountStarGarland} from './calendar-hardware.js';
 import {mountProjectKeychain} from './project-keychain.js';
+import {createKeychainPage, syncKeychainVisibility} from './keychain-page.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -24,6 +25,7 @@ const panels = {
 };
 
 let renderer, calendarRig, calendarScene, calendarCamera, starGarland, projectKeychain;
+let keychainPage;
 let pages = [], selected = 'works', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
@@ -50,6 +52,7 @@ function openPanel(name) {
 }
 
 function openPaper(page) {
+ if(page===keychainPage){openPanel('works');return;}
  if(panels[page.id]){
   openPanel(page.id);
   return;
@@ -128,6 +131,9 @@ async function boot(){try{
  mountCalendarHardware(calendarRig,hardware.scene,calendarScene.environment);
  starGarland=mountStarGarland(calendarRig);
  projectKeychain=await mountProjectKeychain(calendarRig);
+ keychainPage=createKeychainPage(projectKeychain);
+ pages.splice(pages.findIndex(page=>page.id==='works')+1,0,keychainPage);
+ syncKeychainVisibility(keychainPage,pages.find(page=>page.id==='works'));
  ready=true;
  $('#loading').remove();
  resize();
@@ -173,6 +179,11 @@ function resize() {
  renderer.setSize(w,h);
 }
 
+function deformPage(page,progress,curl=0) {
+ if(page.deform)page.deform(progress,curl);
+ else deformSheet(page,progress,curl);
+}
+
 function currentPaper() {
  return pages.find(p=>p.id===selected && p.mesh.visible) ?? pages.find(p=>p.mesh.visible);
 }
@@ -194,7 +205,7 @@ function restoreSheet(p) {
  p.mesh.rotation.set(0,0,p.restAngle);
  p.hover=0;
  p.corner=1;
- deformSheet(p,0);
+ deformPage(p,0);
 }
 
 function reset() {
@@ -205,6 +216,7 @@ function reset() {
   renderer.domElement.releasePointerCapture(pointerId);
  pages.forEach(restoreSheet);
  projectKeychain.reset();
+ syncKeychainVisibility(keychainPage,pages.find(page=>page.id==='works'));
  targetYaw=defaultYaw;
  targetPitch=0;
  renderer.domElement.style.cursor='';
@@ -219,25 +231,24 @@ function setPointerRay(event) {
 
 function hit(event) {
  setPointerRay(event);
- const visible=pages.filter(p=>p.mesh.visible && p!==tween?.p);
- for(const contact of raycaster.intersectObjects(visible.map(p=>p.mesh),true)){
-  const p=visible.find(page=>page.mesh===contact.object || page.mesh===contact.object.parent);
-  if(p && hasPaperAt(p,contact.uv))return {p,corner:contact.uv.x<.5?-1:1};
+ const keyHit=projectKeychain.hit(raycaster);
+ let closest=null;
+ const visible=pages.filter(page=>page!==keychainPage && page.mesh.visible && page!==tween?.p);
+ for(const contact of raycaster.intersectObjects(visible.map(page=>page.mesh),true)){
+  const page=visible.find(page=>page.mesh===contact.object || page.mesh===contact.object.parent);
+  if(page && hasPaperAt(page,contact.uv)){
+   closest={p:page,corner:contact.uv.x<.5?-1:1,distance:contact.distance};break;
+  }
  }
- return null;
+ if(keyHit && (!closest || keyHit.distance<closest.distance))return {p:keychainPage,corner:1};
+ return closest;
 }
 
 function down(event) {
  if(!ready || event.button!==0 || drag || tween || projectKeychain.dragging)return;
- setPointerRay(event);
- if(projectKeychain.start(event,raycaster,calendarCamera)){
-  hovered=null;
-  renderer.domElement.setPointerCapture(event.pointerId);
-  renderer.domElement.style.cursor='grabbing';
-  return;
- }
  const contact=hit(event);
  if(!contact)return;
+ if(contact.p===keychainPage)projectKeychain.start(event,raycaster,calendarCamera);
  hovered=null;
  drag={
   pointerId:event.pointerId,x:event.clientX,y:event.clientY,dy:0,
@@ -250,15 +261,27 @@ function down(event) {
 function move(event) {
  if(!ready)return;
  const canvas=renderer.domElement;
- if(projectKeychain.dragging){
-  setPointerRay(event);projectKeychain.move(event,raycaster);return;
+ if(projectKeychain.dragging && drag){
+  if(event.pointerId!==drag.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!drag.pendantDrag && Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)){
+   projectKeychain.end(event);
+  }else{
+   if(Math.abs(dx)>8)drag.pendantDrag=true;
+   if(drag.pendantDrag){
+    drag.moved=true;
+    setPointerRay(event);
+    projectKeychain.move(event,raycaster);
+   }
+   return;
+  }
  }
  if(!drag){
   if(tween || event.pointerType!=='mouse' || event.buttons!==0)return;
   hovered=hit(event)?.p;
   targetYaw=defaultYaw+pointer.x*yawParallax;
   targetPitch=-pointer.y*pitchParallax;
-  canvas.style.cursor=projectKeychain.hit(raycaster)||hovered?'grab':'';
+  canvas.style.cursor=hovered?'grab':'';
   return;
  }
  if(drag.pointerId!==event.pointerId)return;
@@ -274,13 +297,19 @@ function move(event) {
   p.mesh.rotation.z=p.restAngle;
  }
  if(drag.lifting){
-  if(dy<0)deformSheet(p,Math.min(.85,-dy/(stage.clientHeight*.44)));
-  else deformSheet(p,0,Math.min(.8,dy/115));
+  if(dy<0)deformPage(p,Math.min(.85,-dy/(stage.clientHeight*.44)));
+  else deformPage(p,0,Math.min(.8,dy/115));
  }
 }
 
 function up(event) {
- if(projectKeychain.dragging){projectKeychain.end(event);renderer.domElement.style.cursor='';return;}
+ if(projectKeychain.dragging){
+  if(event.pointerId!==projectKeychain.pointerId)return;
+  const tapped=drag && !drag.moved;
+  projectKeychain.end(event);drag=null;renderer.domElement.style.cursor='';
+  if(tapped)openPaper(keychainPage);
+  return;
+ }
  if(!drag || drag.pointerId!==event.pointerId)return;
  const {page,moved,lifting,dy,corner}=drag;
  drag=null;
@@ -296,7 +325,10 @@ function up(event) {
 }
 
 function cancel(event) {
- if(projectKeychain.dragging){projectKeychain.end(event);renderer.domElement.style.cursor='';return;}
+ if(projectKeychain.dragging){
+  if(event.pointerId!==projectKeychain.pointerId)return;
+  projectKeychain.end(event);drag=null;renderer.domElement.style.cursor='';return;
+ }
  if(!drag || drag.pointerId!==event.pointerId)return;
  const {page,lifting}=drag;
  drag=null;
@@ -330,7 +362,7 @@ function tick(now) {
   p.hover+= (target-p.hover)*damping;
   if(Math.abs(target-p.hover)<.001)p.hover=target;
   p.mesh.rotation.z=p.restAngle+p.sway*p.hover;
-  deformSheet(p,0,p.bend*p.hover);
+  deformPage(p,0,p.bend*p.hover);
  }
  if(tween){
   const a=tween, p=a.p;
@@ -338,22 +370,28 @@ function tick(now) {
   const eased=t*t*(3-2*t);
   p.mesh.rotation.z+=(p.restAngle-p.mesh.rotation.z)*damping;
   if(a.type==='tear'){
-   deformSheet(p,.08*Math.sin(eased*Math.PI),a.fromCurl*(1-eased)+eased*.8);
+   deformPage(p,.08*Math.sin(eased*Math.PI),a.fromCurl*(1-eased)+eased*.8);
    p.mesh.position.y=p.origin.y-eased*5;
    p.mesh.position.x=p.origin.x+eased*.6;
    p.mesh.position.z=p.origin.z+Math.sin(eased*Math.PI)*.45;
    p.mesh.rotation.z=p.restAngle-eased*.40;
    p.mesh.rotation.x=eased*.32;
   }else{
-   deformSheet(p,a.from+(a.to-a.from)*eased,a.fromCurl*(1-eased));
+   deformPage(p,a.from+(a.to-a.from)*eased,a.fromCurl*(1-eased));
   }
   if(t===1){
    tween=null;
    if(a.to===0)restoreSheet(p);
-   else p.mesh.visible=false;
+   else {
+    if(p===keychainPage)p.progress=1;
+    p.mesh.visible=false;
+    if(p.id==='works')selected=keychainPage.id;
+    else if(p===keychainPage)selected='works-index';
+   }
   }
  }
- if(!dialog.open)projectKeychain.update(dt);
+ syncKeychainVisibility(keychainPage,pages.find(page=>page.id==='works'));
+ if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt);
  renderer.render(calendarScene,calendarCamera);
 }
 boot();

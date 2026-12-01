@@ -17,11 +17,11 @@ export class KeychainPhysics {
  step(dt) {
   for(const b of this.bodies){
    if(!b.weight || b===this.dragged)continue;
-   const velocity=b.position.clone().sub(b.previous).multiplyScalar(.994);
+   const velocity=b.position.clone().sub(b.previous).multiplyScalar(.979);
    b.previous.copy(b.position);
    b.position.add(velocity); b.position.y-=5*dt*dt;
   }
-  for(let iteration=0;iteration<14;iteration++){
+  for(let iteration=0;iteration<10;iteration++){
    for(const {a,b,length} of this.links){
     const wa=a===this.dragged?0:a.weight,wb=b===this.dragged?0:b.weight;
     if(!wa&&!wb)continue;
@@ -37,12 +37,12 @@ export class KeychainPhysics {
     for(let j=i+1;j<this.bodies.length;j++){
      const b=this.bodies[j]; if(!b.weight)continue;
      const delta=b.position.clone().sub(a.position);
-     const distance=delta.length(),minimum=a.radius+b.radius;
+     const distance=delta.length(),minimum=(a.radius+b.radius)*.72;
      if(distance>=minimum)continue;
      const wa=a===this.dragged?0:a.weight,wb=b===this.dragged?0:b.weight;
      if(!wa&&!wb)continue;
      if(distance<1e-8)delta.set(1,0,0);else delta.divideScalar(distance);
-     const correction=(minimum-distance)/(wa+wb);
+     const correction=.28*(minimum-distance)/(wa+wb);
      a.position.addScaledVector(delta,-correction*wa);b.position.addScaledVector(delta,correction*wb);
      this.contacts++;
     }

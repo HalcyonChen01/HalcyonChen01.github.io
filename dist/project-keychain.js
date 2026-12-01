@@ -75,26 +75,29 @@ function cameraModel(){const g=new THREE.Group();
   ring(g,.038,0,.29,0);
   return g;
 }
-function textModel(polygons){const group=new THREE.Group();
-  polygons.forEach((word,i)=>{const path=new THREE.ShapePath();
-    for(const contour of word){contour.forEach(([x,y],j)=>{if(j===0)path.moveTo(x,y);
-        else path.lineTo(x,y);
-      });
-    }const shapes=path.toShapes(false);
-    const geo=new THREE.ExtrudeGeometry(shapes,{depth:.11,bevelEnabled:true,bevelSize:.022,bevelThickness:.023,bevelSegments:3,curveSegments:8});
-    geo.computeBoundingBox();
-    const box=geo.boundingBox,scale=.82/(box.max.x-box.min.x);
-    geo.translate(-(box.max.x+box.min.x)/2,-(box.max.y+box.min.y)/2,-.055);
-    geo.scale(scale,scale,scale);
-    mesh(group,geo,chrome,0,i?-.14:.14,0);
-  });
-  group.rotation.z=Math.PI/2;
+function textModel(texture) {
+  const group = new THREE.Group();
+  const geometry = new THREE.PlaneGeometry(.88, .88 * texture.image.height / texture.image.width);
+  // Alpha-cut layers retain the supplied chrome artwork and give the badge a
+  // shallow edge when viewed from an angle. The front remains unlit artwork.
+  const front = new THREE.MeshBasicMaterial({map:texture, alphaTest:.08, side:THREE.DoubleSide});
+  const edge = new THREE.MeshStandardMaterial({map:texture, color:0x737780, metalness:.85, roughness:.25, alphaTest:.08, side:THREE.DoubleSide});
+  for (let layer=0; layer<7; layer++) {
+    const face = mesh(group, geometry, layer===6 ? front : edge, 0, 0, -.03+layer*.01);
+    face.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, map:texture, alphaTest:.08});
+  }
   return group;
 }
 export async function mountProjectKeychain(rig){
-  const polygons=await fetch(new URL('./assets/keychain/lettering.json',import.meta.url)).then(r=>{if(!r.ok)throw new Error('Keychain lettering failed to load');
-    return r.json();
-  });
+  const letteringTexture = await new THREE.TextureLoader().loadAsync(new URL('./assets/keychain/metal-lettering.png',import.meta.url).href);
+  letteringTexture.colorSpace = THREE.SRGBColorSpace;
+  letteringTexture.anisotropy = 4;
+  const alphaCanvas = document.createElement('canvas');
+  alphaCanvas.width = letteringTexture.image.width;
+  alphaCanvas.height = letteringTexture.image.height;
+  const alphaContext = alphaCanvas.getContext('2d');
+  alphaContext.drawImage(letteringTexture.image,0,0);
+  const letteringAlpha = alphaContext.getImageData(0,0,alphaCanvas.width,alphaCanvas.height);
   const root=new THREE.Group();
   root.name='project-keychain';
   root.position.set(.90,1.62,.65);
@@ -126,7 +129,8 @@ export async function mountProjectKeychain(rig){
   }
   const camera=pendant(cameraModel(),-.38,-1.00,.10,.29,leftAnchor);
   const lettering=new THREE.Group();
-  lettering.add(textModel(polygons));
+  lettering.add(textModel(letteringTexture));
+  lettering.traverse(part=>{if(part.isMesh)part.userData.alphaMask=letteringAlpha;});
   pendant(lettering,.02,-1.36,.22,.29);
   const tag=new THREE.Group();
   slab(tag,.46,.73,.052,.045,glass);
@@ -169,8 +173,17 @@ export async function mountProjectKeychain(rig){
       chain.computeBoundingSphere();
     }
   }
-  function hit(raycaster){root.updateMatrixWorld(true);
-    return raycaster.intersectObjects(pendants.map(p=>p.model),true).find(h=>h.object.userData.body);
+  function hit(raycaster) {
+    if(!root.visible)return null;
+    root.updateMatrixWorld(true);
+    return raycaster.intersectObjects(pendants.map(p=>p.model),true).find(contact=>{
+      if(!contact.object.userData.body)return false;
+      const mask=contact.object.userData.alphaMask;
+      if(!mask || !contact.uv)return true;
+      const x=Math.min(mask.width-1,Math.max(0,Math.floor(contact.uv.x*mask.width)));
+      const y=Math.min(mask.height-1,Math.max(0,Math.floor((1-contact.uv.y)*mask.height)));
+      return mask.data[(y*mask.width+x)*4+3]>20;
+    });
   }
   function start(event,raycaster,camera){const h=hit(raycaster);
     if(!h)return false;
