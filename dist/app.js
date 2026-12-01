@@ -3,6 +3,7 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {archive, buildCalendar, deformSheet, hasPaperAt, loadPaperArtwork, projects} from './calendar-pages.js';
 import {mountCalendarHardware, mountStarGarland} from './calendar-hardware.js';
+import {mountProjectKeychain} from './project-keychain.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -22,7 +23,7 @@ const panels = {
  archive: collection('Archive', archive),
 };
 
-let renderer, calendarRig, calendarScene, calendarCamera, starGarland;
+let renderer, calendarRig, calendarScene, calendarCamera, starGarland, projectKeychain;
 let pages = [], selected = 'works', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
@@ -126,12 +127,13 @@ async function boot(){try{
  pages=buildCalendar(calendarRig,artwork);
  mountCalendarHardware(calendarRig,hardware.scene,calendarScene.environment);
  starGarland=mountStarGarland(calendarRig);
+ projectKeychain=await mountProjectKeychain(calendarRig);
  ready=true;
  $('#loading').remove();
  resize();
  const canvas=renderer.domElement;
  canvas.tabIndex=0;
- canvas.setAttribute('aria-label','三维作品集日历。向上拖动翻页，向下拖动撕页。也可用上下方向键操作，按 Home 恢复纸页。');
+ canvas.setAttribute('aria-label','三维作品集日历。向上拖动翻页，向下拖动撕页。也可用上下方向键操作，按 Home 恢复纸页。Project 钥匙扣可拖动并碰撞摆动。');
  canvas.addEventListener('pointerdown',down);
  canvas.addEventListener('pointermove',move);
  canvas.addEventListener('pointerup',up);
@@ -197,21 +199,26 @@ function restoreSheet(p) {
 
 function reset() {
  if(!ready)return;
- const pointerId=drag?.pointerId;
+ const pointerId=drag?.pointerId??projectKeychain.pointerId;
  tween=drag=hovered=null;
  if(pointerId!==undefined && renderer.domElement.hasPointerCapture(pointerId))
   renderer.domElement.releasePointerCapture(pointerId);
  pages.forEach(restoreSheet);
+ projectKeychain.reset();
  targetYaw=defaultYaw;
  targetPitch=0;
  renderer.domElement.style.cursor='';
  selected='works';
 }
 
-function hit(event) {
+function setPointerRay(event) {
  const rect=renderer.domElement.getBoundingClientRect();
  pointer.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
  raycaster.setFromCamera(pointer,calendarCamera);
+}
+
+function hit(event) {
+ setPointerRay(event);
  const visible=pages.filter(p=>p.mesh.visible && p!==tween?.p);
  for(const contact of raycaster.intersectObjects(visible.map(p=>p.mesh),true)){
   const p=visible.find(page=>page.mesh===contact.object || page.mesh===contact.object.parent);
@@ -221,7 +228,14 @@ function hit(event) {
 }
 
 function down(event) {
- if(!ready || event.button!==0 || drag || tween)return;
+ if(!ready || event.button!==0 || drag || tween || projectKeychain.dragging)return;
+ setPointerRay(event);
+ if(projectKeychain.start(event,raycaster,calendarCamera)){
+  hovered=null;
+  renderer.domElement.setPointerCapture(event.pointerId);
+  renderer.domElement.style.cursor='grabbing';
+  return;
+ }
  const contact=hit(event);
  if(!contact)return;
  hovered=null;
@@ -236,12 +250,15 @@ function down(event) {
 function move(event) {
  if(!ready)return;
  const canvas=renderer.domElement;
+ if(projectKeychain.dragging){
+  setPointerRay(event);projectKeychain.move(event,raycaster);return;
+ }
  if(!drag){
   if(tween || event.pointerType!=='mouse' || event.buttons!==0)return;
   hovered=hit(event)?.p;
   targetYaw=defaultYaw+pointer.x*yawParallax;
   targetPitch=-pointer.y*pitchParallax;
-  canvas.style.cursor=hovered?'grab':'';
+  canvas.style.cursor=projectKeychain.hit(raycaster)||hovered?'grab':'';
   return;
  }
  if(drag.pointerId!==event.pointerId)return;
@@ -263,6 +280,7 @@ function move(event) {
 }
 
 function up(event) {
+ if(projectKeychain.dragging){projectKeychain.end(event);renderer.domElement.style.cursor='';return;}
  if(!drag || drag.pointerId!==event.pointerId)return;
  const {page,moved,lifting,dy,corner}=drag;
  drag=null;
@@ -278,6 +296,7 @@ function up(event) {
 }
 
 function cancel(event) {
+ if(projectKeychain.dragging){projectKeychain.end(event);renderer.domElement.style.cursor='';return;}
  if(!drag || drag.pointerId!==event.pointerId)return;
  const {page,lifting}=drag;
  drag=null;
@@ -289,14 +308,14 @@ function keys(event) {
  if(!['ArrowUp','ArrowDown','Home'].includes(event.key))return;
  event.preventDefault();
  if(event.key==='Home')reset();
- else if(!drag && !event.repeat)turn(event.key==='ArrowUp'?'flip':'tear');
+ else if(!drag && !projectKeychain.dragging && !event.repeat)turn(event.key==='ArrowUp'?'flip':'tear');
 }
 
 function tick(now) {
  const dt=Math.min(.05,(now-(previousTime||now))/1000);
  previousTime=now;
  const damping=reducedMotion.matches?1:1-Math.exp(-13*dt);
- if(!drag && !tween && !dialog.open){
+ if(!drag && !projectKeychain.dragging && !tween && !dialog.open){
   const yaw=reducedMotion.matches?defaultYaw:targetYaw;
   const pitch=reducedMotion.matches?0:targetPitch;
   calendarRig.rotation.y+=(yaw-calendarRig.rotation.y)*damping;
@@ -334,6 +353,7 @@ function tick(now) {
    else p.mesh.visible=false;
   }
  }
+ if(!dialog.open)projectKeychain.update(dt);
  renderer.render(calendarScene,calendarCamera);
 }
 boot();
