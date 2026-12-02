@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import {writePaperShape} from './paper-motion.js';
+import {loadAnimatedPaper} from './animated-paper.js';
 
 export const sections = [
  {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-v2.webp'},
  {id:'works-index', label:'Interactive Experience', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'interactive-experience.webp'},
  {id:'works-3d', label:'Works / 3D', x:.73, top:1.43, width:1.87, height:2.64, depth:.063, back:0xe0ceb2, bend:.84, sway:.015, artwork:'project-3d.webp', cutout:true},
+ {id:'works-final', label:'3D / Motion', x:.73, top:1.43, width:2.10, depth:.025, back:0xd4e1eb, bend:.84, sway:.015, artwork:'project-final.png', animated:true},
  {id:'contact', x:-.97, top:.18, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-01.jpg'},
  {id:'works', label:'Projects', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'projects-tab.webp'},
  {id:'ochre-sample', label:'赭色印样', x:1.21, top:-.89, width:.76, height:.54, depth:.043, paper:'#d29457', back:0xb78151, angle:.052, bend:.93, sway:-.036},
@@ -30,7 +32,7 @@ export async function loadPaperArtwork() {
  const loader=new THREE.ImageLoader();
  const entries=await Promise.all(sections.filter(section=>section.artwork).map(async section=>{
   const url=new URL('./assets/paper/'+section.artwork,import.meta.url);
-  return [section.id,await loader.loadAsync(url.href)];
+  return [section.id,section.animated?await loadAnimatedPaper(url.href):await loader.loadAsync(url.href)];
  }));
  return Object.fromEntries(entries);
 }

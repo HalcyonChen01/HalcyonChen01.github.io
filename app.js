@@ -5,6 +5,7 @@ import {archive, buildCalendar, deformSheet, hasPaperAt, loadPaperArtwork, proje
 import {mountCalendarHardware, mountStarGarland} from './calendar-hardware.js';
 import {mountProjectKeychain} from './project-keychain.js';
 import {createKeychainPage, syncKeychainVisibility} from './keychain-page.js';
+import {updateAnimatedPaper} from './animated-paper.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -414,6 +415,7 @@ function tick(now) {
  }
  syncKeychainVisibility(keychainPage);
  if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt);
+ updateAnimatedPaper(pages,now,reducedMotion.matches);
  renderer.render(calendarScene,calendarCamera);
 }
 boot();
