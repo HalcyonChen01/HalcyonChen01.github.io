@@ -26,7 +26,7 @@ const panels = {
 
 let renderer, calendarRig, calendarScene, calendarCamera, starGarland, projectKeychain;
 let keychainPage;
-let pages = [], selected = 'works', tween = null, drag = null, hovered = null;
+let pages = [], selected = 'project-keychain', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
 
@@ -73,6 +73,23 @@ function openPaper(page) {
 
 document.querySelectorAll('[data-panel]').forEach(button =>
  button.addEventListener('click', () => openPanel(button.dataset.panel)));
+document.querySelectorAll('[data-sheet]').forEach(link=>{
+ link.addEventListener('click',event=>{
+  if(!ready){event.preventDefault();openPanel('works');return;}
+  const page=pages.find(item=>item.id===link.dataset.sheet);
+  if(!page)return;
+  const capturedPointer=drag?.pointerId??projectKeychain.pointerId;
+  if(capturedPointer!==null && capturedPointer!==undefined && renderer.domElement.hasPointerCapture(capturedPointer))renderer.domElement.releasePointerCapture(capturedPointer);
+  if(tween){restoreSheet(tween.p);tween=null;}
+  if(drag){restoreSheet(drag.page);drag=null;}
+  projectKeychain.end();
+  restoreSheet(page);
+  page.focusPulse=1;
+  selected=page.id;
+  hovered=null;
+  renderer.domElement.focus({preventScroll:true});
+ });
+});
 $('.close').onclick = () => dialog.close();
 resetButton.addEventListener('click',reset);
 dialog.addEventListener('click', event => {
@@ -132,8 +149,8 @@ async function boot(){try{
  starGarland=mountStarGarland(calendarRig);
  projectKeychain=await mountProjectKeychain(calendarRig);
  keychainPage=createKeychainPage(projectKeychain);
- pages.splice(pages.findIndex(page=>page.id==='works')+1,0,keychainPage);
- syncKeychainVisibility(keychainPage,pages.find(page=>page.id==='works'));
+ pages.splice(pages.findIndex(page=>page.id==='works-index'),0,keychainPage);
+ syncKeychainVisibility(keychainPage);
  ready=true;
  $('#loading').remove();
  resize();
@@ -204,6 +221,8 @@ function restoreSheet(p) {
  p.mesh.position.copy(p.origin);
  p.mesh.rotation.set(0,0,p.restAngle);
  p.hover=0;
+ p.focusPulse=0;
+ p.mesh.material?.emissive?.setRGB(0,0,0);
  p.corner=1;
  deformPage(p,0);
 }
@@ -216,11 +235,11 @@ function reset() {
   renderer.domElement.releasePointerCapture(pointerId);
  pages.forEach(restoreSheet);
  projectKeychain.reset();
- syncKeychainVisibility(keychainPage,pages.find(page=>page.id==='works'));
+ syncKeychainVisibility(keychainPage);
  targetYaw=defaultYaw;
  targetPitch=0;
  renderer.domElement.style.cursor='';
- selected='works';
+ selected='project-keychain';
 }
 
 function setPointerRay(event) {
@@ -356,6 +375,10 @@ function tick(now) {
  const swing=reducedMotion.matches?0:Math.sin(now*.00165)*.018+(defaultYaw-calendarRig.rotation.y)*.4;
  starGarland.rotation.z+=(swing-starGarland.rotation.z)*damping*.45;
  for(const p of pages){
+  if(p.focusPulse>0){
+   p.focusPulse=Math.max(0,p.focusPulse-dt);
+   p.mesh.material.emissive.setRGB(.16*p.focusPulse,.07*p.focusPulse,0);
+  }
   if(!p.mesh.visible || tween?.p===p || (drag?.lifting && drag.page===p))continue;
   const target=hovered===p && !drag && !dialog.open && !reducedMotion.matches?1:0;
   if(p.hover===target)continue;
@@ -385,12 +408,11 @@ function tick(now) {
    else {
     if(p===keychainPage)p.progress=1;
     p.mesh.visible=false;
-    if(p.id==='works')selected=keychainPage.id;
-    else if(p===keychainPage)selected='works-index';
+    if(p===keychainPage)selected='works-index';
    }
   }
  }
- syncKeychainVisibility(keychainPage,pages.find(page=>page.id==='works'));
+ syncKeychainVisibility(keychainPage);
  if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt);
  renderer.render(calendarScene,calendarCamera);
 }

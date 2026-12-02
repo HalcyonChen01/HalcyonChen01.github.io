@@ -17,3 +17,5 @@
  nav button:after{margin-top:2px}
  .calendar-reset{right:18px;bottom:17px}
   }
+
+nav a{display:inline-block;padding:0 0 8px}nav a:after{content:"";height:2px;background:#a85876;display:block;transform:scaleX(0);transition:transform .2s;margin-top:5px}nav a:hover:after,nav a:focus-visible:after{transform:scaleX(1)}
