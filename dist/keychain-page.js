@@ -12,6 +12,6 @@ export function createKeychainPage(keychain) {
   };
 }
 
-export function syncKeychainVisibility(page,cover) {
-  page.mesh.visible=page.progress<1 && !cover.mesh.visible;
+export function syncKeychainVisibility(page) {
+  page.mesh.visible=page.progress<1;
 }
