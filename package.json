@@ -1,1 +1,16 @@
-{"name":"peiyu-calendar-atelier","private":true,"type":"module","scripts":{"dev":"node server.mjs"},"dependencies":{"three":"0.181.0","@gltf-transform/core":"^4.2.1","@gltf-transform/extensions":"^4.2.1","@gltf-transform/functions":"^4.2.1","meshoptimizer":"^0.24.0"}}
+{
+  "name": "peiyu-calendar-atelier",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --experimental-loader ./tests/three-loader.mjs ./tests/visual-upgrade.mjs"
+  },
+  "dependencies": {
+    "three": "0.181.0",
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "meshoptimizer": "^0.24.0"
+  }
+}

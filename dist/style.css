@@ -19,3 +19,29 @@
   }
 
 nav a{display:inline-block;padding:0 0 8px}nav a:after{content:"";height:2px;background:#a85876;display:block;transform:scaleX(0);transition:transform .2s;margin-top:5px}nav a:hover:after,nav a:focus-visible:after{transform:scaleX(1)}
+
+/* A photographic landscape behind the existing calendar stage. */
+:root{color:#dfdcd0;background:#d4d4c9}
+.frame{background:#203b6c;border-color:#e6e7df;border-radius:12px;box-shadow:0 0 0 1px #b2b7ad,0 14px 40px #253a4126;isolation:isolate}
+.frame:before{content:'';position:absolute;inset:-12px;background-image:linear-gradient(180deg,#122d5d15,transparent 26%,transparent 76%,#17332314),url('./assets/environment/cloud-meadow.webp');background-position:center;background-size:cover;transform:translate3d(var(--landscape-x,0px),var(--landscape-y,0px),0);pointer-events:none;z-index:0;will-change:transform}
+.frame:after{opacity:.055;mix-blend-mode:soft-light}
+header{color:#f2f0e5;text-shadow:0 1px 9px #16326466}
+.name{font-weight:500;letter-spacing:.23em}
+.name span{color:#e1e4d4;letter-spacing:.10em}
+nav{padding:13px 20px 7px;gap:26px;margin-top:-10px;border:1px solid #e5ebe754;border-radius:3px;background:#182f4d30;backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 #ffffff18}
+nav button:hover,nav a:hover{color:#e2cd65}
+nav button:after,nav a:after{background:#e2cd65;height:1px}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline-color:#e2cd65}
+#loading,#error{background:#24436855;color:#f2f0e5;backdrop-filter:blur(5px)}
+.loading-mark{color:#e2cd65}
+.calendar-reset{background:#dfdcd0da;backdrop-filter:blur(10px);border-color:#f4f5e6a6;color:#24345a;box-shadow:0 5px 18px #172d4229;border-radius:3px}
+.calendar-reset:hover:enabled{background:#eeeede;border-color:#fff}
+dialog{background:#dfdcd0f2;color:#243052;border-color:#f6f7ebd9;border-radius:3px;box-shadow:0 24px 100px #10234a60;backdrop-filter:blur(18px)}
+dialog::backdrop{background:#11284955;backdrop-filter:blur(8px)}
+dialog h2{color:#203bba}
+dialog a{border-color:#a85d66}.work-list article{border-color:#899a9866}dialog .tag{color:#a85d66}
+.copy-email{background:#e8e8df;border-color:#9aa9a4;color:#203bba;border-radius:2px}
+@media(max-width:1000px){nav{gap:17px;padding:10px 14px 5px}}
+@media(max-width:650px){nav{gap:9px;padding:9px 11px;margin-top:-4px;max-width:210px}.frame:before{background-position:47% center}}
+@media(prefers-reduced-motion:reduce){.frame:before{transform:none;will-change:auto}}
+#error button{color:#243052}

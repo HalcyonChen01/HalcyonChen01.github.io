@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {RoomEnvironment} from './vendor/RoomEnvironment.js';
+import {mountLandscape,paperWind} from './landscape.js';
 import {archive, buildCalendar, deformSheet, hasPaperAt, loadPaperArtwork, projects} from './calendar-pages.js';
 import {mountCalendarHardware, mountStarGarland} from './calendar-hardware.js';
 import {mountProjectKeychain} from './project-keychain.js';
@@ -26,7 +26,7 @@ const panels = {
 };
 
 let renderer, calendarRig, calendarScene, calendarCamera, starGarland, projectKeychain;
-let keychainPage;
+let keychainPage,landscape;
 let pages = [], selected = 'project-keychain', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
@@ -105,18 +105,13 @@ async function boot(){try{
   loadPaperArtwork(),
   new GLTFLoader().loadAsync(new URL('./assets/calendar-hardware.glb',import.meta.url).href),
  ]);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;
  stage.appendChild(renderer.domElement);
  calendarScene=new THREE.Scene();
- const pmrem=new THREE.PMREMGenerator(renderer);
- const env=new RoomEnvironment();
- calendarScene.environment=pmrem.fromScene(env,.04).texture;
- calendarScene.environmentIntensity=.40;
- env.dispose();
- pmrem.dispose();
+ landscape=await mountLandscape(calendarScene,renderer);
 
- calendarScene.add(new THREE.HemisphereLight(0xf6eee8,0x8d7c72,.75));
- const key=new THREE.DirectionalLight(0xfff1e8,1.60);
+ calendarScene.add(new THREE.HemisphereLight(0xecf2ff,0x77805c,.85));
+ const key=new THREE.DirectionalLight(0xfff7e7,1.65);
  key.position.set(-3,6,8);
  key.castShadow=true;
  key.shadow.mapSize.set(2048,2048);
@@ -124,16 +119,16 @@ async function boot(){try{
  key.shadow.camera.right=6;
  key.shadow.camera.top=6;
  key.shadow.camera.bottom=-5;
- key.shadow.normalBias=.035;
- key.shadow.bias=-.0003;
+ key.shadow.normalBias=.012;
+ key.shadow.bias=-.0001;
  key.shadow.radius=5;
  calendarScene.add(key);
- const fill=new THREE.DirectionalLight(0xe7e6ed,.42);
+ const fill=new THREE.DirectionalLight(0xc4daff,.52);
  fill.position.set(5,1,3);
  calendarScene.add(fill);
  const studioFloor=new THREE.Mesh(
   new THREE.PlaneGeometry(80,80),
-  new THREE.ShadowMaterial({color:0x62564e,opacity:.17,depthWrite:false})
+  new THREE.ShadowMaterial({color:0x3b4930,opacity:.12,depthWrite:false})
  );
  studioFloor.rotation.x=-Math.PI/2;
  studioFloor.position.y=-2.14;
@@ -416,6 +411,11 @@ function tick(now) {
  syncKeychainVisibility(keychainPage);
  if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt);
  updateAnimatedPaper(pages,now,reducedMotion.matches);
+ // A bounded idle ripple; active curl/flip/drag always has priority.
+ for(const p of pages){
+  if(!p.deform && p.progress===0 && p.hover===0 && tween?.p!==p && drag?.page!==p)paperWind(p,now,reducedMotion.matches);
+ }
+ landscape.update(now,dt,pointer,reducedMotion.matches,!!drag||!!tween||dialog.open);
  renderer.render(calendarScene,calendarCamera);
 }
 boot();

@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import vm from 'node:vm';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const baseline='63ef51e111ea91dcd5e691937d8fa620e93daad7';
+const base='file://'+root+'dist/';
+const THREE=await import(base+'vendor/three.module.js');
+const {sections}=await import(base+'calendar-pages.js');
+const current=fs.readFileSync(root+'dist/calendar-pages.js','utf8');
+const previous=execFileSync('git',['show',baseline+':dist/calendar-pages.js'],{cwd:root,encoding:'utf8'});
+const sectionText=s=>s.slice(s.indexOf('export const sections'),s.indexOf('export const projects'));
+assert.equal(sectionText(current),sectionText(previous));
+assert.equal(sections.length,8);
+const original=JSON.parse(fs.readFileSync(new URL('./original-assets.json',import.meta.url),'utf8'));
+for(const [file,hash]of Object.entries(original))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(root+file)).digest('hex'),hash,file);
+for(const name of ['paper-motion.js','keychain-physics.js','keychain-page.js','animated-paper.js'])assert.equal(fs.readFileSync(root+'dist/'+name,'utf8'),execFileSync('git',['show',baseline+':dist/'+name],{cwd:root,encoding:'utf8'}));
+const app=fs.readFileSync(root+'dist/app.js','utf8'),oldApp=execFileSync('git',['show',baseline+':dist/app.js'],{cwd:root,encoding:'utf8'});
+// All navigation, selection, drag/cancel/flip/tear/reset implementations are untouched.
+assert.equal(app.slice(app.indexOf('function resize()'),app.indexOf('function tick(')),oldApp.slice(oldApp.indexOf('function resize()'),oldApp.indexOf('function tick(')));
+assert.equal(app.slice(app.indexOf('function collection('),app.indexOf('async function boot')),oldApp.slice(oldApp.indexOf('function collection('),oldApp.indexOf('async function boot')));
+const {palette,mapPigment,paperMaterial}=await import(base+'surface-materials.js');
+assert.equal(palette.green,'#AEC3AD');assert.equal(palette.rose,'#A85D66');
+const archive=mapPigment('archive',255,110,195,.2);assert.ok(archive[1]>archive[0]&&archive[1]>archive[2]);
+const projects=mapPigment('works',200,35,0);assert.ok(projects[0]>projects[1]&&projects[2]>70);
+assert.deepEqual(mapPigment('contact',0,60,255),[0,60,255]);assert.deepEqual(mapPigment('contact',16,16,16),[16,16,16]);
+globalThis.document={createElement:()=>({getContext:()=>new Proxy({getImageData:()=>({width:1,height:1,data:new Uint8ClampedArray([255,255,255,137])})},{get:(o,k)=>o[k]??(()=>{}),set:()=>true})}),querySelector:()=>({style:{setProperty(){}}})};
+for(const id of ['archive','about','works','works-index','contact']){
+ const material=paperMaterial({id},new THREE.Texture());assert.equal(material.depthWrite,true);assert.ok(material.isMeshPhysicalMaterial);
+ if(id==='works')assert.equal(material.metalness,.72);
+ if(id==='works-index')assert.equal(material.bumpScale,.006);
+}
+const {buildCalendar}=await import(base+'calendar-pages.js');
+const artwork=Object.fromEntries(sections.filter(s=>s.artwork).map(s=>[s.id,{naturalWidth:1000,naturalHeight:s.id==='works-final'?1333:1400}]));
+const rig=new THREE.Group(),pages=buildCalendar(rig,artwork);assert.equal(pages.length,8);
+const {paperWind,mountLandscape}=await import(base+'landscape.js');
+const p=pages[0],before=new Float32Array(p.mesh.geometry.attributes.position.array);
+for(let i=0;i<100;i++)paperWind(p,i*50,false);
+let max=0;for(let i=0;i<before.length;i++){assert.ok(Number.isFinite(p.mesh.geometry.attributes.position.array[i]));if(i%3===2)max=Math.max(max,Math.abs(p.mesh.geometry.attributes.position.array[i]-before[i]));else assert.equal(p.mesh.geometry.attributes.position.array[i],before[i]);}
+assert.ok(max<=.00601);paperWind(p,5100,true);assert.deepEqual(p.mesh.geometry.attributes.position.array,before);
+// Verify PBR environment and all seven bounded, noninteractive ornaments without a GPU.
+THREE.TextureLoader.prototype.loadAsync=async()=>new THREE.Texture();
+THREE.PMREMGenerator.prototype.fromEquirectangular=()=>({texture:new THREE.Texture()});
+THREE.PMREMGenerator.prototype.dispose=()=>{};
+const scene=new THREE.Scene(),landscape=await mountLandscape(scene,{});assert.equal(landscape.ornaments.length,7);
+landscape.update(1000,.016,new THREE.Vector2(.5,.5),false);
+for(const sphere of landscape.ornaments){assert.ok(sphere.position.toArray().every(Number.isFinite));assert.ok(sphere.position.distanceTo(sphere.userData.origin)<.05);assert.ok(!sphere.userData.body);}
+landscape.update(2000,.016,new THREE.Vector2(),true);
+for(const sphere of landscape.ornaments)assert.deepEqual(sphere.position,sphere.userData.origin);
+// Exercise existing gestures against the real keychain page API.
+const {createKeychainPage}=await import(base+'keychain-page.js');
+const page=createKeychainPage({root:new THREE.Group()}),calls=[];
+const key={dragging:false,pointerId:null,start(event){this.dragging=true;this.pointerId=event.pointerId;return true;},end(){this.dragging=false;this.pointerId=null;},move(){calls.push('pendant');}};
+const state={ready:true,drag:null,tween:null,hovered:null,keychainPage:page,projectKeychain:key,raycaster:{},calendarCamera:{},setPointerRay(){},hit:()=>({p:page,corner:1}),selected:'works',renderer:{domElement:{style:{},setPointerCapture(){}}},stage:{clientHeight:720},deformPage:(p,n,c=0)=>p.deform(n,c),openPaper:()=>calls.push('open'),turn:t=>calls.push(t),animate:()=>calls.push('settle')};
+const gestures=vm.runInNewContext(app.slice(app.indexOf('function down('),app.indexOf('function keys('))+'\n({down,move,up,cancel})',state);
+const e=(x,y)=>({clientX:x,clientY:y,button:0,pointerId:7,buttons:1,pointerType:'mouse'});
+for(const [x,y,expected]of [[100,10,'flip'],[100,300,'tear'],[250,150,'pendant']]){calls.length=0;page.deform(0);gestures.down(e(100,150));gestures.move(e(x,y));gestures.up(e(x,y));assert.deepEqual(calls,[expected]);assert.equal(state.drag,null);assert.equal(key.dragging,false);}
+console.log('PASS: all original art hashes, sheet count/order/dimensions/transforms, interaction implementations, pigment mapping, PBR profiles, bounded wind/reduced motion, seven ornaments and flip/tear/pendant gestures.');

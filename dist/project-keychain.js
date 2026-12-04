@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {KeychainPhysics} from './keychain-physics.js';
+import {surfaceGrain} from './surface-materials.js';
 const DOWN=new THREE.Vector3(0,-1,0);
-const chrome=new THREE.MeshStandardMaterial({color:0xe5e5e8,metalness:1,roughness:.16,envMapIntensity:2.2});
-const black=new THREE.MeshStandardMaterial({color:0x17171c,roughness:.72});
-const glass=new THREE.MeshPhysicalMaterial({color:0xf6f6ff,roughness:.26,metalness:0,transmission:.52,thickness:.07,ior:1.45,clearcoat:1});
+const chrome=new THREE.MeshStandardMaterial({color:0xe5e5e8,metalness:1,roughness:.13,envMapIntensity:1.55});
+const black=new THREE.MeshPhysicalMaterial({color:0xb7bcc3,metalness:.92,roughness:.32,bumpMap:surfaceGrain('brushed'),bumpScale:.002,anisotropy:.35,clearcoat:.2});
+const glass=new THREE.MeshPhysicalMaterial({color:0xe5eceb,roughness:.29,metalness:0,transmission:.52,thickness:.07,ior:1.45,clearcoat:1});
 function mesh(parent,geometry,material,x=0,y=0,z=0){
   const m=new THREE.Mesh(geometry,material);
   m.position.set(x,y,z);
@@ -42,7 +43,7 @@ function starShape(r){const s=new THREE.Shape();
 function star(parent,r,color){const shape=starShape(r);
   const g=new THREE.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelSize:.026,bevelThickness:.028,bevelSegments:2});
   g.translate(0,0,-.027);
-  const mat=new THREE.MeshPhysicalMaterial({color,metalness:.13,roughness:.09,transmission:.35,thickness:.15,clearcoat:1});
+  const mat=new THREE.MeshPhysicalMaterial({color,metalness:0,roughness:.16,transmission:.62,thickness:.15,clearcoat:1});
   return mesh(parent,g,mat);
 }
 function labelTexture(lines,color){const c=document.createElement('canvas');
@@ -68,10 +69,10 @@ function cameraModel(){const g=new THREE.Group();
   const lens=mesh(g,new THREE.CylinderGeometry(.145,.153,.18,40),black,-.06,0,.17);
   lens.rotation.x=Math.PI/2;
   for(const [r,z]of [[.147,.25],[.112,.275],[.092,.285]])ring(g,r,-.06,0,z);
-  const lensMat=new THREE.MeshPhysicalMaterial({color:0x2624d7,metalness:.6,roughness:.08,clearcoat:1,iridescence:1});
+  const lensMat=new THREE.MeshPhysicalMaterial({color:0x102a54,metalness:.12,roughness:.06,transmission:.40,thickness:.08,clearcoat:1,iridescence:.25});
   mesh(g,new THREE.SphereGeometry(.087,24,16),lensMat,-.06,0,.25).scale.z=.25;
-  mesh(g,new THREE.SphereGeometry(.023,12,8),new THREE.MeshBasicMaterial({color:0x40d9ff}),-.085,.027,.278);
-  mesh(g,new THREE.CylinderGeometry(.035,.035,.025,16),new THREE.MeshStandardMaterial({color:0xfc1889,metalness:.6,roughness:.2}),.21,.235,0);
+  mesh(g,new THREE.SphereGeometry(.023,12,8),new THREE.MeshBasicMaterial({color:0x7ca5d1}),-.085,.027,.278);
+  mesh(g,new THREE.CylinderGeometry(.035,.035,.025,16),new THREE.MeshStandardMaterial({color:0xa85d66,metalness:.6,roughness:.2}),.21,.235,0);
   ring(g,.038,0,.29,0);
   return g;
 }
@@ -134,11 +135,11 @@ export async function mountProjectKeychain(rig){
   pendant(lettering,.02,-1.36,.22,.29);
   const tag=new THREE.Group();
   slab(tag,.46,.73,.052,.045,glass);
-  const print=new THREE.MeshBasicMaterial({map:labelTexture(['Work','Showcase'],'#ff2439'),transparent:true,depthWrite:false});
+  const print=new THREE.MeshBasicMaterial({map:labelTexture(['Work','Showcase'],'#a85d66'),transparent:true,depthWrite:false});
   mesh(tag,new THREE.PlaneGeometry(.44,.69),print,0,0,.044);
   pendant(tag,.49,-1.04,.02,.29,rightAnchor);
   let last=camera;
-  for(const [i,color]of [0xff168b,0x09bfff,0xffcc02].entries()){
+  for(const [i,color]of [0x203bba,0xb78a35,0xa85d66].entries()){
     const g=new THREE.Group();
     star(g,.105,color);
     last=pendant(g,-.46+i*.09,-1.52-i*.23,.13,.10,last);
