@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {writePaperShape} from './paper-motion.js';
 import {loadAnimatedPaper} from './animated-paper.js';
+import {paperMaterial,reverseMaterial} from './surface-materials.js';
 
 export const sections = [
  {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-v2.webp'},
@@ -103,10 +104,7 @@ function createSheet(rig, config, artwork) {
   map.anisotropy=4;
   map.needsUpdate=true;
  }
- const material=new THREE.MeshStandardMaterial({
-  map,roughness:.95,side:THREE.FrontSide,alphaTest:config.cutout?.45:0,
-  transparent:!!config.translucent,opacity:config.translucent?.94:1,depthWrite:!config.translucent,shadowSide:THREE.DoubleSide,
- });
+ const material=paperMaterial(config,map);
  const mesh=new THREE.Mesh(geometry,material);
  const restAngle=config.angle??0;
  mesh.name=config.id;
@@ -132,10 +130,7 @@ function createSheet(rig, config, artwork) {
    depthPacking:THREE.RGBADepthPacking,map,alphaTest:material.alphaTest,
   });
  }
- const reverse=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
-  color:config.back,map:backMap,alphaTest:material.alphaTest,roughness:.98,side:THREE.BackSide,
-  transparent:!!config.translucent,opacity:config.translucent?.68:1,depthWrite:!config.translucent,
- }));
+ const reverse=new THREE.Mesh(geometry,reverseMaterial(config,backMap));
  reverse.renderOrder=mesh.renderOrder;reverse.receiveShadow=true;mesh.add(reverse);
  const sheet={...config,width:w,height:h,mesh,mask,restAngle,base:new Float32Array(base),nx,ny,origin:mesh.position.clone(),corner:1,progress:0,hover:0};
  deformSheet(sheet,0);
@@ -176,8 +171,8 @@ function mountBackingBoard(rig) {
  }
  const bumpMap=new THREE.CanvasTexture(grain);
  bumpMap.anisotropy=4;
- const face=new THREE.MeshStandardMaterial({color:0xc6b59f,roughness:.94,bumpMap,bumpScale:.014});
- const edge=new THREE.MeshStandardMaterial({color:0xa4917e,roughness:.88});
+ const face=new THREE.MeshStandardMaterial({color:0xb9b6aa,roughness:.94,bumpMap,bumpScale:.006});
+ const edge=new THREE.MeshStandardMaterial({color:0x959184,roughness:.90});
  const board=new THREE.Mesh(new THREE.BoxGeometry(3.24,3.04,.040),[edge,edge,edge,edge,face,face]);
  board.name='calendar-backing-board';
  board.position.set(.065,-.048,-.100);
