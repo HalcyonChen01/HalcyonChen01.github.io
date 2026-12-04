@@ -216,7 +216,7 @@ export async function mountProjectKeychain(rig){
     pointerId=null;
   }
   update();
-  return {root,physics,hit,start,move,end,get dragging(){return selected!==null;
+  return {root,physics,hit,start,move,end,sync:update,get dragging(){return selected!==null;
     },get pointerId(){return pointerId;
     },update(dt){physics.update(dt);
       update();

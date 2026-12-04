@@ -26,7 +26,7 @@ const panels = {
 };
 
 let renderer, calendarRig, calendarScene, calendarCamera, starGarland, projectKeychain;
-let keychainPage,landscape;
+let keychainPage,landscape,archivePlaque;
 let pages = [], selected = 'project-keychain', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
@@ -141,6 +141,7 @@ async function boot(){try{
  calendarRig.rotation.y=defaultYaw;
  calendarScene.add(calendarRig);
  pages=buildCalendar(calendarRig,artwork);
+ archivePlaque=pages.find(page=>page.id==='archive');
  mountCalendarHardware(calendarRig,hardware.scene,calendarScene.environment);
  starGarland=mountStarGarland(calendarRig);
  projectKeychain=await mountProjectKeychain(calendarRig);
@@ -152,7 +153,7 @@ async function boot(){try{
  resize();
  const canvas=renderer.domElement;
  canvas.tabIndex=0;
- canvas.setAttribute('aria-label','三维作品集日历。向上拖动翻页，向下拖动撕页。也可用上下方向键操作，按 Home 恢复纸页。Project 钥匙扣可拖动并碰撞摆动。');
+ canvas.setAttribute('aria-label','三维作品集日历。向上拖动翻页，向下拖动撕页。也可用上下方向键操作，按 Home 恢复纸页。Project 钥匙扣与 Archive 亚克力牌可横向拖动并碰撞摆动。');
  canvas.addEventListener('pointerdown',down);
  canvas.addEventListener('pointermove',move);
  canvas.addEventListener('pointerup',up);
@@ -218,8 +219,9 @@ function restoreSheet(p) {
  p.mesh.rotation.set(0,0,p.restAngle);
  p.hover=0;
  p.focusPulse=0;
- p.mesh.material?.emissive?.setRGB(0,0,0);
+ (p.mesh.userData.faceMaterial??p.mesh.material)?.emissive?.setRGB(0,0,0);
  p.corner=1;
+ p.rigid?.reset();
  deformPage(p,0);
 }
 
@@ -251,8 +253,9 @@ function hit(event) {
  const visible=pages.filter(page=>page!==keychainPage && page.mesh.visible && page!==tween?.p);
  for(const contact of raycaster.intersectObjects(visible.map(page=>page.mesh),true)){
   const page=visible.find(page=>page.mesh===contact.object || page.mesh===contact.object.parent);
-  if(page && hasPaperAt(page,contact.uv)){
-   closest={p:page,corner:contact.uv.x<.5?-1:1,distance:contact.distance};break;
+  const uv=page?.hitUv? page.hitUv(contact.point):contact.uv;
+  if(page && uv && hasPaperAt(page,uv)){
+   closest={p:page,corner:uv.x<.5?-1:1,distance:contact.distance};break;
   }
  }
  if(keyHit && (!closest || keyHit.distance<closest.distance))return {p:keychainPage,corner:1};
@@ -264,6 +267,7 @@ function down(event) {
  const contact=hit(event);
  if(!contact)return;
  if(contact.p===keychainPage)projectKeychain.start(event,raycaster,calendarCamera);
+ contact.p.rigid?.start(event,raycaster,calendarCamera);
  hovered=null;
  drag={
   pointerId:event.pointerId,x:event.clientX,y:event.clientY,dy:0,
@@ -276,6 +280,16 @@ function down(event) {
 function move(event) {
  if(!ready)return;
  const canvas=renderer.domElement;
+ if(drag?.page.rigid?.dragging){
+  if(event.pointerId!==drag.pointerId)return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!drag.rigidDrag && Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx))drag.page.rigid.end(event);
+  else {
+   if(Math.abs(dx)>8)drag.rigidDrag=true;
+   if(drag.rigidDrag){drag.moved=true;setPointerRay(event);drag.page.rigid.move(event,raycaster);}
+   return;
+  }
+ }
  if(projectKeychain.dragging && drag){
   if(event.pointerId!==drag.pointerId)return;
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
@@ -318,6 +332,13 @@ function move(event) {
 }
 
 function up(event) {
+ if(drag?.page.rigid?.dragging){
+  if(event.pointerId!==drag.pointerId)return;
+  const page=drag.page,tapped=!drag.moved;
+  page.rigid.end(event);drag=null;renderer.domElement.style.cursor='';
+  if(tapped)openPaper(page);
+  return;
+ }
  if(projectKeychain.dragging){
   if(event.pointerId!==projectKeychain.pointerId)return;
   const tapped=drag && !drag.moved;
@@ -340,6 +361,10 @@ function up(event) {
 }
 
 function cancel(event) {
+ if(drag?.page.rigid?.dragging){
+  if(event.pointerId!==drag.pointerId)return;
+  drag.page.rigid.end(event);drag=null;renderer.domElement.style.cursor='';return;
+ }
  if(projectKeychain.dragging){
   if(event.pointerId!==projectKeychain.pointerId)return;
   projectKeychain.end(event);drag=null;renderer.domElement.style.cursor='';return;
@@ -373,7 +398,7 @@ function tick(now) {
  for(const p of pages){
   if(p.focusPulse>0){
    p.focusPulse=Math.max(0,p.focusPulse-dt);
-   p.mesh.material.emissive.setRGB(.16*p.focusPulse,.07*p.focusPulse,0);
+   (p.mesh.userData.faceMaterial??p.mesh.material)?.emissive?.setRGB(.16*p.focusPulse,.07*p.focusPulse,0);
   }
   if(!p.mesh.visible || tween?.p===p || (drag?.lifting && drag.page===p))continue;
   const target=hovered===p && !drag && !dialog.open && !reducedMotion.matches?1:0;
@@ -410,6 +435,11 @@ function tick(now) {
  }
  syncKeychainVisibility(keychainPage);
  if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt);
+ if(!dialog.open && archivePlaque.mesh.visible && tween?.p!==archivePlaque && !(drag?.lifting && drag.page===archivePlaque)){
+  const keychainContact=keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage);
+  archivePlaque.rigid.update(dt,keychainContact?projectKeychain:null,reducedMotion.matches);
+  projectKeychain.sync();
+ }
  updateAnimatedPaper(pages,now,reducedMotion.matches);
  // A bounded idle ripple; active curl/flip/drag always has priority.
  for(const p of pages){
