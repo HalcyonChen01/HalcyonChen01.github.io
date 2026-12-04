@@ -64,7 +64,7 @@ export function mapPigment(id,r,g,b,y=0) {
 }
 
 export function pigmentMap(config,map) {
- if(config.animated || !config.artwork)return map;
+ if(config.animated || !config.artwork || config.style==='receipt')return map;
  const source=map.image,c=document.createElement('canvas');
  c.width=source.naturalWidth||source.width;c.height=source.naturalHeight||source.height;
  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0);
@@ -89,7 +89,7 @@ export function paperMaterial(config,sourceMap) {
  if(config.id==='about')Object.assign(profile,{roughness:.88,bumpScale:.004});
  if(config.id==='archive')Object.assign(profile,{roughness:.56,metalness:.17,clearcoat:.38,clearcoatRoughness:.45,transparent:true,opacity:.94,transmission:.04,thickness:.018,ior:1.36,bumpScale:.0008});
  if(config.id==='contact')Object.assign(profile,{roughness:.86,transparent:true,opacity:.89,bumpScale:.0015});
- if(config.id==='works')Object.assign(profile,{roughness:.32,metalness:.72,clearcoat:.3,bumpMap:surfaceGrain('brushed'),bumpScale:.002});
+ if(config.id==='works')Object.assign(profile,config.style==='receipt'?{roughness:.91,metalness:0,clearcoat:0,bumpMap:grain,bumpScale:.0025}:{roughness:.32,metalness:.72,clearcoat:.3,bumpMap:surfaceGrain('brushed'),bumpScale:.002});
  if(config.id==='works-index')Object.assign(profile,{roughness:.24,metalness:.12,clearcoat:.85,clearcoatRoughness:.15,transparent:true,opacity:.96,transmission:.12,thickness:.045,ior:1.46,bumpMap:sourceMap,bumpScale:.006});
  if(config.id==='works-final')Object.assign(profile,{roughness:.61,metalness:.12,clearcoat:.14});
  return new THREE.MeshPhysicalMaterial({map,side:THREE.FrontSide,shadowSide:THREE.DoubleSide,alphaTest:config.cutout?.45:0,depthWrite:true,...profile});
@@ -97,5 +97,5 @@ export function paperMaterial(config,sourceMap) {
 
 export function reverseMaterial(config,map) {
  const colors={about:0xdfdcd0,archive:0xaec3ad,contact:0xdfdcd0,works:0xbcc5ce,'works-index':0xbfd6e1,'works-3d':0xc9c8ba,'works-final':0xc5d0d5};
- return new THREE.MeshPhysicalMaterial({color:colors[config.id]??config.back,map,alphaTest:config.cutout?.45:0,roughness:config.id==='works'?.34:.78,metalness:config.id==='works'?.65:.04,side:THREE.BackSide,bumpMap:surfaceGrain(),bumpScale:.002,transparent:['archive','contact'].includes(config.id),opacity:config.id==='contact'?.87:.94,depthWrite:true});
+ return new THREE.MeshPhysicalMaterial({color:config.style==='receipt'?0xe9e9e3:colors[config.id]??config.back,map,alphaTest:config.cutout?.45:0,roughness:config.style==='receipt'?.91:config.id==='works'?.34:.78,metalness:config.style==='receipt'?0:config.id==='works'?.65:.04,side:THREE.BackSide,bumpMap:surfaceGrain(),bumpScale:.002,transparent:['archive','contact'].includes(config.id),opacity:config.id==='contact'?.87:.94,depthWrite:true});
 }

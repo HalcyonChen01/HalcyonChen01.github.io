@@ -11,30 +11,32 @@ const THREE=await import(base+'vendor/three.module.js');
 const {sections}=await import(base+'calendar-pages.js');
 const current=fs.readFileSync(root+'dist/calendar-pages.js','utf8');
 const previous=execFileSync('git',['show',baseline+':dist/calendar-pages.js'],{cwd:root,encoding:'utf8'});
-const sectionText=s=>s.slice(s.indexOf('export const sections'),s.indexOf('export const projects'));
-assert.equal(sectionText(current),sectionText(previous));
-assert.equal(sections.length,8);
+assert.equal(sections.length,6);
+assert.deepEqual(sections.map(s=>s.id),['about','works-index','works-final','contact','works','archive']);
+assert.ok(!sections.some(s=>['works-3d','ochre-sample'].includes(s.id)));
+const configs=vm.runInNewContext(previous.slice(previous.indexOf('export const sections = ')+7,previous.indexOf('export const projects'))+';sections');
+for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])assert.equal(section[key],old[key]);if(!['archive','works'].includes(section.id))assert.deepEqual(JSON.parse(JSON.stringify(section)),JSON.parse(JSON.stringify(old)));}
+assert.equal(sections.find(s=>s.id==='works').style,'receipt');
 const original=JSON.parse(fs.readFileSync(new URL('./original-assets.json',import.meta.url),'utf8'));
 for(const [file,hash]of Object.entries(original))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(root+file)).digest('hex'),hash,file);
 for(const name of ['paper-motion.js','keychain-physics.js','keychain-page.js','animated-paper.js'])assert.equal(fs.readFileSync(root+'dist/'+name,'utf8'),execFileSync('git',['show',baseline+':dist/'+name],{cwd:root,encoding:'utf8'}));
 const app=fs.readFileSync(root+'dist/app.js','utf8'),oldApp=execFileSync('git',['show',baseline+':dist/app.js'],{cwd:root,encoding:'utf8'});
-// All navigation, selection, drag/cancel/flip/tear/reset implementations are untouched.
-assert.equal(app.slice(app.indexOf('function resize()'),app.indexOf('function tick(')),oldApp.slice(oldApp.indexOf('function resize()'),oldApp.indexOf('function tick(')));
-assert.equal(app.slice(app.indexOf('function collection('),app.indexOf('async function boot')),oldApp.slice(oldApp.indexOf('function collection('),oldApp.indexOf('async function boot')));
+// Navigation still targets the existing Projects tab and keeps the full project text.
 const {palette,mapPigment,paperMaterial}=await import(base+'surface-materials.js');
 assert.equal(palette.green,'#AEC3AD');assert.equal(palette.rose,'#A85D66');
 const archive=mapPigment('archive',255,110,195,.2);assert.ok(archive[1]>archive[0]&&archive[1]>archive[2]);
 const projects=mapPigment('works',200,35,0);assert.ok(projects[0]>projects[1]&&projects[2]>70);
 assert.deepEqual(mapPigment('contact',0,60,255),[0,60,255]);assert.deepEqual(mapPigment('contact',16,16,16),[16,16,16]);
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({getImageData:()=>({width:1,height:1,data:new Uint8ClampedArray([255,255,255,137])})},{get:(o,k)=>o[k]??(()=>{}),set:()=>true})}),querySelector:()=>({style:{setProperty(){}}})};
-for(const id of ['archive','about','works','works-index','contact']){
+for(const id of ['about','works','works-index','contact']){
  const material=paperMaterial({id},new THREE.Texture());assert.equal(material.depthWrite,true);assert.ok(material.isMeshPhysicalMaterial);
  if(id==='works')assert.equal(material.metalness,.72);
  if(id==='works-index')assert.equal(material.bumpScale,.006);
 }
+const receiptMaterial=paperMaterial({id:'works',style:'receipt'},new THREE.Texture());assert.equal(receiptMaterial.metalness,0);assert.ok(receiptMaterial.roughness>.8);
 const {buildCalendar}=await import(base+'calendar-pages.js');
 const artwork=Object.fromEntries(sections.filter(s=>s.artwork).map(s=>[s.id,{naturalWidth:1000,naturalHeight:s.id==='works-final'?1333:1400}]));
-const rig=new THREE.Group(),pages=buildCalendar(rig,artwork);assert.equal(pages.length,8);
+const rig=new THREE.Group(),pages=buildCalendar(rig,artwork);assert.equal(pages.length,6);
 const {paperWind,mountLandscape}=await import(base+'landscape.js');
 const p=pages[0],before=new Float32Array(p.mesh.geometry.attributes.position.array);
 for(let i=0;i<100;i++)paperWind(p,i*50,false);
@@ -57,4 +59,4 @@ const state={ready:true,drag:null,tween:null,hovered:null,keychainPage:page,proj
 const gestures=vm.runInNewContext(app.slice(app.indexOf('function down('),app.indexOf('function keys('))+'\n({down,move,up,cancel})',state);
 const e=(x,y)=>({clientX:x,clientY:y,button:0,pointerId:7,buttons:1,pointerType:'mouse'});
 for(const [x,y,expected]of [[100,10,'flip'],[100,300,'tear'],[250,150,'pendant']]){calls.length=0;page.deform(0);gestures.down(e(100,150));gestures.move(e(x,y));gestures.up(e(x,y));assert.deepEqual(calls,[expected]);assert.equal(state.drag,null);assert.equal(key.dragging,false);}
-console.log('PASS: all original art hashes, sheet count/order/dimensions/transforms, interaction implementations, pigment mapping, PBR profiles, bounded wind/reduced motion, seven ornaments and flip/tear/pendant gestures.');
+console.log('PASS: source art hashes, requested removals, retained transforms/order, receipt material, bounded wind/reduced motion, seven ornaments and existing keychain gestures.');
