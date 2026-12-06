@@ -1,6 +1,12 @@
 :root{font-family:Arial,'Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif;background:#142e51;color:#e9ece6}
 body{padding:0}.frame{height:100svh;min-height:420px;border:0;border-radius:0;box-shadow:none;background:#17345a}
-.frame:before{inset:-12px;background-image:linear-gradient(180deg,#09244524 0%,transparent 48%,#0e231f32 100%),url('./assets/environment/quiet-meadow.png');background-position:center;background-size:cover}
+.frame:before{inset:-16px;background-image:linear-gradient(180deg,#09244518 0%,transparent 48%,#0e231f18 100%),url('./assets/environment/alpine-meadow.webp');background-position:center;background-size:cover;filter:blur(1.3px)}
+/* Optical depth belongs to the landscape only; pages and controls stay sharp. */
+.landscape-depth{position:absolute;inset:-16px;z-index:1;pointer-events:none;overflow:hidden}
+.landscape-depth:before,.landscape-depth:after{content:'';position:absolute;inset:0;background:url('./assets/environment/alpine-meadow.webp') center/cover no-repeat;will-change:transform}
+.landscape-depth:before{filter:blur(3px);mask-image:linear-gradient(#000 0%,#000 43%,transparent 76%);transform:translate3d(calc(var(--landscape-x,0px)*.65),calc(var(--landscape-y,0px)*.65),0)}
+.landscape-depth:after{filter:blur(7px);mask-image:linear-gradient(transparent 65%,#000 94%);transform:translate3d(calc(var(--landscape-x,0px)*1.25),calc(var(--landscape-y,0px)*1.25),0)}
+@media(prefers-reduced-motion:reduce){.landscape-depth:before,.landscape-depth:after{transform:none;will-change:auto}}
 .frame:after{opacity:.04}
 header{top:36px;left:44px;right:44px;align-items:flex-start;text-shadow:none;pointer-events:none}
 header a,header button{pointer-events:auto}.name{display:block;font-size:clamp(30px,3.5vw,52px);font-weight:600;line-height:.92;letter-spacing:-.065em;text-transform:uppercase}

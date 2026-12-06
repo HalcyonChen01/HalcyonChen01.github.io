@@ -156,7 +156,7 @@ async function boot(){try{
  calendarScene.add(calendarRig);
  pages=buildCalendar(calendarRig,artwork);
  archivePlaque=pages.find(page=>page.id==='archive');
- mountCalendarHardware(calendarRig,hardware.scene,calendarScene.environment);
+ mountCalendarHardware(calendarRig,hardware.scene,calendarScene.environment,pages);
  starGarland=mountStarGarland(calendarRig);
  projectKeychain=await mountProjectKeychain(calendarRig);
  keychainPage=createKeychainPage(projectKeychain);

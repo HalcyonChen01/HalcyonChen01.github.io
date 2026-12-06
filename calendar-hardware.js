@@ -6,7 +6,23 @@ const railDepth=.145;
 const starX=-.39;
 const starDepth=-.010;
 
-export function mountCalendarHardware(rig, hardware, environment) {
+export function boundsInRig(object,rig){
+ rig.updateMatrixWorld(true);
+ const inverse=rig.matrixWorld.clone().invert(),box=new THREE.Box3();
+ object.traverse(part=>{if(!part.isMesh)return;part.geometry.computeBoundingBox();box.union(part.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse,part.matrixWorld)));});
+ return box;
+}
+
+export function visibleSheetTop(page,x) {
+ if(!page)return null;
+ const mask=page.layers?.[0]?.mask??page.mask;
+ if(!mask)return page.origin.y;
+ const column=THREE.MathUtils.clamp(Math.round(((x-page.origin.x)/page.width+.5)*(mask.width-1)),0,mask.width-1);
+ for(let row=0;row<mask.height;row++)if(mask.data[(row*mask.width+column)*4+3]>=115)return page.origin.y-row/mask.height*page.height;
+ return page.origin.y;
+}
+
+export function mountCalendarHardware(rig, hardware, environment, pages=[]) {
  const polished=new THREE.MeshStandardMaterial({
   color:0xa2a6a8,metalness:1,roughness:.18,envMap:environment,envMapIntensity:1.65,
  });
@@ -24,7 +40,7 @@ export function mountCalendarHardware(rig, hardware, environment) {
  rail.material=polished;
  rail.castShadow=true;
  rig.add(rail);
- const bounds=new THREE.Box3().setFromObject(rail);
+ const bounds=boundsInRig(rail,rig);
  const caps=new THREE.SphereGeometry(.023,16,12);
  for(const x of [bounds.min.x,bounds.max.x]){
   const cap=new THREE.Mesh(caps,brass);
@@ -45,6 +61,31 @@ export function mountCalendarHardware(rig, hardware, environment) {
    part.receiveShadow=true;
   });
   rig.add(clip);
+  rig.updateMatrixWorld(true);
+  const page=pages.find(p=>p.id===(i===0?'about':'works-index'));
+  if(!page)continue;
+  const jaw=clip.getObjectByName(i===0?'clip-jaw':'clip-jaw_1');
+  const pin=clip.children.find(p=>p!==jaw);
+  const pinBox=boundsInRig(pin,rig),pinY=(pinBox.min.y+pinBox.max.y)/2;
+  const jawBox=boundsInRig(jaw,rig),top=visibleSheetTop(page,clipPositions[i]);
+  const targetBottom=top-.024;
+  clip.scale.y*=(pinY-targetBottom)/(pinY-jawBox.min.y);
+  rig.updateMatrixWorld(true);
+  const movedPin=boundsInRig(pin,rig);
+  clip.position.y+=pinY-(movedPin.min.y+movedPin.max.y)/2;
+  rig.updateMatrixWorld(true);
+  const leaves=jaw.children.map(o=>boundsInRig(o,rig)).sort((a,b)=>a.min.z-b.min.z);
+  const pinch=(leaves[0].max.z+leaves[leaves.length-1].min.z)/2;
+  const paperDepth=page.origin.z+(page.layers?.[0]?.mesh.position.z??0);
+  clip.position.z+=paperDepth-pinch;
+  clip.userData.sheetAttachment={pageId:page.id,top,paperDepth,pinY};
+  // A small oval joins the existing upper pin to the rail in depth.
+  const pinZ=(pinBox.min.z+pinBox.max.z)/2+paperDepth-pinch;
+  const bridge=new THREE.Mesh(new THREE.TorusGeometry(.031,.005,8,28),polished);
+  bridge.name='clip-rail-link';bridge.rotation.y=Math.PI/2;
+  bridge.scale.x=Math.max(1,Math.abs(pinZ-.133)/.052);
+  bridge.position.set(clipPositions[i],pinY,(pinZ+.133)/2);
+  rig.add(bridge);
  }
 
  // The suspension cables continue upward to the edge of the scene.

@@ -12,7 +12,7 @@ export const sections = [
  {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-metal.png',backArtwork:'about-paper.png',cutout:true,style:'about-pair'},
  {id:'works-index', label:'Interactive Experience', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'interactive-blue.webp',relief:true,style:'source-print'},
  {id:'works-final', label:'3D / Motion', x:.73, top:1.43, width:2.10, depth:.025, back:0xd4e1eb, bend:.84, sway:.015, artwork:'motion-silver.webp', style:'source-paper'},
- {id:'contact', x:layout.contactX, top:layout.contactTop, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-blue.webp',style:'source-paper'},
+ {id:'contact', x:layout.contactX, top:layout.contactTop, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-long.webp',style:'source-paper'},
  {id:'works', label:'Projects', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'projects-receipt.png',cutout:true,style:'receipt'},
  {id:'archive', label:'Archive', x:.00, top:1.57, width:.88, depth:.36, back:0xe5eaec, angle:.16, bend:.18, sway:.012, artwork:'archive-calendar.webp', cutout:true},
 ];
