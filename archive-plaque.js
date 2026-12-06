@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {surfaceGrain} from './surface-materials.js';
-import {reliefTexture} from './material-relief.js';
+import {bakedChrome} from './baked-metal.js';
 
 const clamp=THREE.MathUtils.clamp;
 
@@ -141,7 +141,7 @@ export function createArchivePlaque(rig,config,artwork) {
  const edge=new THREE.MeshPhysicalMaterial({color:0xf1f4f5,roughness:.13,transmission:.72,thickness:depth,ior:1.46,clearcoat:1,transparent:true,opacity:.78});
  const mesh=new THREE.Mesh(geometry,[material,edge]);mesh.name='archive';mesh.position.set(config.x,config.top,config.depth);mesh.rotation.z=config.angle??0;mesh.receiveShadow=true;rig.add(mesh);
  const inkMap=silverInk(artwork);
- const ink=new THREE.MeshPhysicalMaterial({color:0xc9d0d7,map:inkMap,metalness:1,roughness:.13,envMapIntensity:2,clearcoat:.9,clearcoatRoughness:.12,normalMap:reliefTexture(inkMap.image,{alpha:true,strength:7}).normalMap,normalScale:new THREE.Vector2(.65,.65),transparent:true,alphaTest:.06,depthWrite:false,side:THREE.DoubleSide});
+ const ink=new THREE.MeshBasicMaterial({map:bakedChrome(inkMap.image,{bevel:3}),toneMapped:false,transparent:true,alphaTest:.06,depthWrite:false,side:THREE.DoubleSide});
  const label=new THREE.Mesh(new THREE.PlaneGeometry(width,height),ink);label.name='archive-silver-print';label.position.set(0,-height/2,depth/2+.0035);mesh.add(label);
  // ExtrudeGeometry generates its own UVs. Ray selection uses the original
  // silhouette in plaque-local coordinates rather than those construction UVs.

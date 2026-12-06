@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import {layout} from './calendar-layout.js';
 
 export function createAboutLayers(rig,config,artwork,createSheet,deformSheet) {
  const root=new THREE.Group();root.name='about';root.position.set(config.x,config.top,config.depth);rig.add(root);
- const h=config.height,w=h*artwork.front.naturalWidth/artwork.front.naturalHeight;
+ const h=config.height,w=h*artwork.front.naturalWidth/artwork.front.naturalHeight*layout.aboutScaleX;
  const common={...config,x:0,top:0,width:w,height:h,bend:0,sway:0,cutout:true};
  const back=createSheet(root,{...common,id:'about-paper-layer',depth:-.009,style:'source-paper',artwork:'about-paper.png'},artwork.back);
  const front=createSheet(root,{...common,id:'about-metal-layer',depth:.009,style:'source-metal',artwork:'about-metal.png'},artwork.front);

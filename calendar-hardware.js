@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {layout} from './calendar-layout.js';
 
 const railHeight=1.615;
 const railDepth=.145;
@@ -17,8 +18,9 @@ export function mountCalendarHardware(rig, hardware, environment) {
  });
 
  const rail=hardware.getObjectByName('rail');
- rail.scale.x*=1.2;
- rail.position.set(.13,rail.position.y+.064,railDepth);
+ const railBounds=new THREE.Box3().setFromObject(rail);
+ rail.scale.x*=(layout.railRight-layout.railLeft)/(railBounds.max.x-railBounds.min.x);
+ rail.position.set((layout.railLeft+layout.railRight)/2,rail.position.y+.064,railDepth);
  rail.material=polished;
  rail.castShadow=true;
  rig.add(rail);
@@ -31,7 +33,7 @@ export function mountCalendarHardware(rig, hardware, environment) {
   rig.add(cap);
  }
 
- const clipPositions=[-1.30,1.51];
+ const clipPositions=[layout.leftClip,layout.rightClip];
  for(const [i,name] of ['clip-left','clip-right'].entries()){
   const clip=hardware.getObjectByName(name);
   clip.position.set(clipPositions[i],clip.position.y+.035,.163);
@@ -46,7 +48,7 @@ export function mountCalendarHardware(rig, hardware, environment) {
  }
 
  // The suspension cables continue upward to the edge of the scene.
- for(const [x,bottom] of [[clipPositions[0],1.654],[.13,bounds.max.y-.006],[clipPositions[1],1.654]]){
+ for(const [x,bottom] of [[clipPositions[0],1.654],[(layout.railLeft+layout.railRight)/2,bounds.max.y-.006],[clipPositions[1],1.654]]){
   const top=3.35;
   const thread=new THREE.Mesh(new THREE.CylinderGeometry(.0027,.0027,top-bottom,8),brushed);
   thread.name='suspension-thread';

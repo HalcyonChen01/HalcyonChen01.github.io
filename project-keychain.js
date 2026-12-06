@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {KeychainPhysics} from './keychain-physics.js';
 import {surfaceGrain} from './surface-materials.js';
-import {createMoonFilm,arBadgeTexture} from './moon-film.js';
-import {reliefTexture} from './material-relief.js';
+import {createMoonFilm} from './moon-film.js';
+import {bakedChrome,badgeWalls} from './baked-metal.js';
 const DOWN=new THREE.Vector3(0,-1,0);
 const chrome=new THREE.MeshStandardMaterial({color:0xe5e5e8,metalness:1,roughness:.13,envMapIntensity:1.55});
 const glass=new THREE.MeshPhysicalMaterial({color:0xe5eceb,roughness:.29,metalness:0,transmission:.52,thickness:.07,ior:1.45,clearcoat:1});
@@ -56,21 +56,21 @@ function labelTexture(lines,color){const c=document.createElement('canvas');
   t.colorSpace=THREE.SRGBColorSpace;
   return t;
 }
-function textModel(texture,normalMap) {
-  const group = new THREE.Group();
-  const geometry = new THREE.PlaneGeometry(.88, .88 * texture.image.height / texture.image.width);
-  // Thick alpha-cut layers share a lit, iridescent metal front with a bevel normal map.
-  const front = new THREE.MeshPhysicalMaterial({map:texture,normalMap,normalScale:new THREE.Vector2(.75,.75),metalness:1,roughness:.14,clearcoat:1,iridescence:.8,iridescenceThicknessRange:[180,480],envMapIntensity:2.1,alphaTest:.08,side:THREE.DoubleSide});
-  const edge = new THREE.MeshStandardMaterial({map:texture, color:0x737780, metalness:.85, roughness:.25, alphaTest:.08, side:THREE.DoubleSide});
-  for (let layer=0; layer<7; layer++) {
-    const face = mesh(group, geometry, layer===6 ? front : edge, 0, 0, -.03+layer*.01);
-    face.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, map:texture, alphaTest:.08});
-  }
+function textModel(texture) {
+  const group=new THREE.Group(),width=.88,height=width*texture.image.height/texture.image.width,depth=.026;
+  const geometry=new THREE.PlaneGeometry(width,height);
+  const front=new THREE.MeshBasicMaterial({map:texture,toneMapped:false,alphaTest:.08,side:THREE.FrontSide});
+  const back=new THREE.MeshBasicMaterial({map:texture,color:0x66717e,toneMapped:false,alphaTest:.08,side:THREE.BackSide});
+  const face=mesh(group,geometry,front,0,0,depth/2);face.name='AR-baked-chrome-front';
+  mesh(group,geometry,back,0,0,-depth/2);
+  const walls=mesh(group,badgeWalls(texture.image,width,height,depth),new THREE.MeshStandardMaterial({color:0x79818b,metalness:1,roughness:.25,side:THREE.DoubleSide}));walls.name='AR-continuous-metal-edge';
+  for(const part of group.children)if(part.material.map)part.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:texture,alphaTest:.08});
   return group;
 }
 export async function mountProjectKeychain(rig){
   const moonImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/moon-film.png',import.meta.url).href);
-  const badge=arBadgeTexture(),letteringTexture=badge.map;
+  const badgeImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/ar-chrome.png',import.meta.url).href);
+  const letteringTexture=new THREE.Texture(badgeImage);letteringTexture.needsUpdate=true;
   letteringTexture.colorSpace = THREE.SRGBColorSpace;
   letteringTexture.anisotropy = 4;
   const alphaCanvas = document.createElement('canvas');
@@ -110,15 +110,15 @@ export async function mountProjectKeychain(rig){
   }
   const camera=pendant(createMoonFilm(moonImage,chrome),-.38,-1.00,.10,.29,leftAnchor);
   const lettering=new THREE.Group();
-  lettering.add(textModel(letteringTexture,badge.normalMap));
+  lettering.add(textModel(letteringTexture));
   lettering.children[0].rotation.z=-Math.PI/2+.14;
   lettering.traverse(part=>{if(part.isMesh)part.userData.alphaMask=letteringAlpha;});
   pendant(lettering,.02,-1.36,.22,.29);
   const tag=new THREE.Group();
   slab(tag,.46,.73,.052,.045,glass);
   const showcaseMap=labelTexture(['Work','Showcase'],'#ffffff');
-  const print=new THREE.MeshPhysicalMaterial({map:showcaseMap,metalness:1,roughness:.15,clearcoat:.9,envMapIntensity:2.2,normalMap:reliefTexture(showcaseMap.image,{alpha:true,strength:7}).normalMap,normalScale:new THREE.Vector2(.7,.7),transparent:true,alphaTest:.04,depthWrite:false});
-  mesh(tag,new THREE.PlaneGeometry(.44,.69),print,0,0,.044);
+  const print=new THREE.MeshBasicMaterial({map:bakedChrome(showcaseMap.image,{bevel:4}),toneMapped:false,transparent:true,alphaTest:.04,depthWrite:false});
+  mesh(tag,new THREE.PlaneGeometry(.44,.69),print,0,0,.044).name='showcase-baked-silver-print';
   pendant(tag,.49,-1.04,.02,.29,rightAnchor);
   // A real closed bead loop replaces the coloured star tail.
   const beads=[];

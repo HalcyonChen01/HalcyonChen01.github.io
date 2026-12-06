@@ -6,12 +6,13 @@ import {createArchivePlaque} from './archive-plaque.js';
 import {receiptArtwork,removeReceiptMatte} from './receipt-artwork.js';
 import {createAboutLayers} from './about-layers.js';
 import {raisedGrid,mountPaperThickness} from './material-relief.js';
+import {layout,oilFilmPanel} from './calendar-layout.js';
 
 export const sections = [
  {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-metal.png',backArtwork:'about-paper.png',cutout:true,style:'about-pair'},
  {id:'works-index', label:'Interactive Experience', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'interactive-experience.webp',relief:true},
  {id:'works-final', label:'3D / Motion', x:.73, top:1.43, width:2.10, depth:.025, back:0xd4e1eb, bend:.84, sway:.015, artwork:'project-final.gif', animated:true},
- {id:'contact', x:-.97, top:.18, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-silver.webp',style:'source-paper'},
+ {id:'contact', x:layout.contactX, top:layout.contactTop, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-silver.webp',style:'source-paper'},
  {id:'works', label:'Projects', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'projects-receipt.png',cutout:true,style:'receipt'},
  {id:'archive', label:'Archive', x:.00, top:1.57, width:.88, depth:.36, back:0xe5eaec, angle:.16, bend:.18, sway:.012, artwork:'archive-calendar.webp', cutout:true},
 ];
@@ -181,30 +182,7 @@ export function deformSheet(sheet,progress,curl=0){
  sheet.curl=curl;
 }
 
-function mountBackingBoard(rig) {
- const grain=document.createElement('canvas');
- grain.width=512;
- grain.height=512;
- const ctx=grain.getContext('2d');
- ctx.fillStyle='#9b9b9b';
- ctx.fillRect(0,0,grain.width,grain.height);
- let seed=2819;
- const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
- for(let i=0;i<16000;i++){
-  ctx.fillStyle=i%2?'#e8e8e875':'#56565666';
-  ctx.fillRect(random()*512,random()*512,.6+random()*3.0,.45+random());
- }
- const bumpMap=new THREE.CanvasTexture(grain);
- bumpMap.anisotropy=4;
- const face=new THREE.MeshStandardMaterial({color:0xb9b6aa,roughness:.94,bumpMap,bumpScale:.006});
- const edge=new THREE.MeshStandardMaterial({color:0x959184,roughness:.90});
- const board=new THREE.Mesh(new THREE.BoxGeometry(3.24,3.04,.040),[edge,edge,edge,edge,face,face]);
- board.name='calendar-backing-board';
- board.position.set(.065,-.048,-.100);
- board.castShadow=true;
- board.receiveShadow=true;
- rig.add(board);
-}
+function mountBackingBoard(rig) {rig.add(oilFilmPanel());}
 
 export function buildCalendar(rig, artwork) {
  mountBackingBoard(rig);
