@@ -76,6 +76,11 @@ THREE.TextureLoader.prototype.loadAsync=async()=>new THREE.Texture();
 THREE.PMREMGenerator.prototype.fromScene=()=>({texture:new THREE.Texture()});
 THREE.PMREMGenerator.prototype.dispose=()=>{};
 const scene=new THREE.Scene(),landscape=await mountLandscape(scene,{});assert.equal(landscape.ornaments.length,7);
+assert.equal(landscape.ornaments.filter(o=>o.userData.environmentDisplay).length,5);
+assert.equal(landscape.ornaments[0].material,landscape.ornaments[4].material);assert.equal(landscape.ornaments[0].material.metalness,1);
+for(const ball of landscape.ornaments.filter(o=>o.userData.environmentDisplay)){
+ assert.ok(ball.material.map);assert.equal(ball.material.transmission,0);assert.equal(ball.material.map.wrapS,THREE.MirroredRepeatWrapping);assert.equal(ball.material.map.repeat.x,2);
+}
 landscape.update(1000,.016,new THREE.Vector2(.5,.5),false);
 for(const sphere of landscape.ornaments){assert.ok(sphere.position.toArray().every(Number.isFinite));assert.ok(sphere.position.distanceTo(sphere.userData.origin)<.05);assert.ok(!sphere.userData.body);}
 landscape.update(2000,.016,new THREE.Vector2(),true);

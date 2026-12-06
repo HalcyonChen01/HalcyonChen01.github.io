@@ -89,4 +89,13 @@ for(const link of key.attachments){
  checkAttachments();key.physics.dragged=null;
 }
 key.reset();assert.equal(key.dragging,false);
+const span=()=>{const x=key.attachments.map(p=>p.b.position.x);return Math.max(...x)-Math.min(...x);};
+for(let i=0;i<240;i++)key.update(1/60,0);
+const gathered=span();
+for(let i=0;i<240;i++)key.update(1/60,1);
+assert.ok(key.hoverSpread>.99);assert.ok(span()>gathered+.15,'Hover visibly fans the pendants apart');checkAttachments();
+for(let i=0;i<1200;i++)key.update(1/60,1);
+for(const {a,b,length}of key.physics.links)assert.ok(Math.abs(a.position.distanceTo(b.position)-length)<.04,'Hover retains stable tethers');
+for(let i=0;i<180;i++)key.update(1/60,1,true);
+assert.ok(key.hoverSpread<.001,'Reduced motion gathers the pendants');key.reset();
 console.log(`PASS: one About object/two cutout layers, top-pin swing and gather, rigid planar geometry, shared flip/drag, 85% opaque raised relief with .014 thickness, computed normals, reflective text, ${Math.round(triangles)}-triangle film/bead model and 40-second physics stability.`);

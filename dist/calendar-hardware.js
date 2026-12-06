@@ -137,10 +137,10 @@ export function mountStarGarland(rig) {
  const cutPaper=new THREE.ExtrudeGeometry(outline,{depth:.008,bevelEnabled:false});
  cutPaper.translate(0,0,-.004);
  const sun=new THREE.MeshBasicMaterial({color:0x203bba,toneMapped:false});
- const lemon=new THREE.MeshBasicMaterial({color:0x4269cf,toneMapped:false});
+ const lemon=sun;
  const count=12, spacing=.297, topStar=.19;
  const threadLength=topStar+(count-1)*spacing;
- const thread=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,threadLength,8),sun);
+ const thread=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,threadLength,8,48),sun);
  thread.position.y=-threadLength/2;
  chain.add(thread);
 
@@ -154,5 +154,22 @@ export function mountStarGarland(rig) {
   star.receiveShadow=true;
   chain.add(star);
  }
+ const rest=new Float32Array(thread.geometry.attributes.position.array),stars=chain.children.filter(o=>o!==thread);
+ const starRotations=stars.map(o=>o.rotation.clone());let windFrame=-1;
+ chain.updateWind=(now,reduce=false)=>{
+  const frame=reduce?-2:Math.floor(now/50);if(frame===windFrame)return;windFrame=frame;
+  const time=now*.001;
+  const offset=t=>new THREE.Vector2(reduce?0:Math.sin(time*.65+t*3.3)*.022*t*t,reduce?0:Math.cos(time*.51+t*2.8)*.014*t*t);
+  const positions=thread.geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   const t=(threadLength/2-rest[i*3+1])/threadLength,o=offset(t);
+   positions.setXYZ(i,rest[i*3]+o.x,rest[i*3+1],rest[i*3+2]+o.y);
+  }
+  positions.needsUpdate=true;thread.geometry.computeVertexNormals();thread.geometry.computeBoundingSphere();
+  for(const [i,star]of stars.entries()){
+   const t=(topStar+i*spacing)/threadLength,o=offset(t);
+   star.position.x=o.x;star.position.z=o.y;star.rotation.z=starRotations[i].z+(reduce?0:Math.sin(time*.65+t*3.3)*.02*t);
+  }
+ };
  return chain;
 }

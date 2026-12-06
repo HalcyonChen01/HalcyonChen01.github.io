@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
-    "test": "node --experimental-loader ./tests/three-loader.mjs ./tests/visual-upgrade.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/archive-plaque.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/moon-layers-relief.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/foil-layout.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/editorial-reader.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/hardware-attachments.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/portfolio-routing.mjs",
+    "test": "node --experimental-loader ./tests/three-loader.mjs ./tests/visual-upgrade.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/archive-plaque.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/moon-layers-relief.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/foil-layout.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/editorial-reader.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/hardware-attachments.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/portfolio-routing.mjs && node --experimental-loader ./tests/three-loader.mjs ./tests/wind-accents.mjs",
     "build:routes": "node --experimental-loader ./tests/three-loader.mjs ./scripts/build-routes.mjs"
   },
   "dependencies": {

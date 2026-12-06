@@ -157,6 +157,8 @@ export async function mountProjectKeychain(rig){
   // Warm-start under gravity so that joints start in a stable hanging pose.
   for(let i=0; i<240; i++)physics.step(1/120);
   for(const b of physics.bodies)b.previous.copy(b.position);
+  const fan=links.map((link,i)=>({body:link.b,restX:link.b.position.x,offset:[-.25,0,.27][i]}));
+  let spread=0;
   const plane=new THREE.Plane(),worldPoint=new THREE.Vector3(),localPoint=new THREE.Vector3();
   let selected=null,pointerId=null,offset=new THREE.Vector3();
   function update(){
@@ -239,9 +241,17 @@ export async function mountProjectKeychain(rig){
   update();
   return {root,physics,attachments:links,hit,start,move,end,sync:update,get dragging(){return selected!==null;
     },get pointerId(){return pointerId;
-    },update(dt){physics.update(dt);
+    },update(dt,hover=0,reduce=false){
+      const h=Math.min(.05,Math.max(0,dt)),target=reduce||selected?0:THREE.MathUtils.clamp(hover,0,1);
+      spread+=(target-spread)*(1-Math.exp(-7*h));
+      if(!selected&&!reduce)for(const {body,restX,offset}of fan){
+        // A weak lateral spring fans the pendants out; the retained solver keeps
+        // their tethers taut and every visible chain attached to its jump ring.
+        body.position.x+=(restX+offset*spread-body.position.x)*22*h*h*spread;
+      }
+      physics.update(dt);
       update();
-    },reset(){end();
+    },get hoverSpread(){return spread;},reset(){end();spread=0;
       physics.reset();
       for(let i=0; i<240; i++)physics.step(1/120);
       update();
