@@ -89,8 +89,8 @@ export function mountStarGarland(rig) {
 
  const cutPaper=new THREE.ExtrudeGeometry(outline,{depth:.008,bevelEnabled:false});
  cutPaper.translate(0,0,-.004);
- const sun=new THREE.MeshStandardMaterial({color:0xbda55c,metalness:.96,roughness:.30});
- const lemon=new THREE.MeshStandardMaterial({color:0xe2cd65,metalness:.95,roughness:.26});
+ const sun=new THREE.MeshBasicMaterial({color:0x203bba,toneMapped:false});
+ const lemon=new THREE.MeshBasicMaterial({color:0x4269cf,toneMapped:false});
  const count=12, spacing=.297, topStar=.19;
  const threadLength=topStar+(count-1)*spacing;
  const thread=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,threadLength,8),sun);

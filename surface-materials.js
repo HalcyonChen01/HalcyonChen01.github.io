@@ -90,7 +90,7 @@ export function paperMaterial(config,sourceMap) {
  if(config.id==='archive')Object.assign(profile,{roughness:.56,metalness:.17,clearcoat:.38,clearcoatRoughness:.45,transparent:true,opacity:.94,transmission:.04,thickness:.018,ior:1.36,bumpScale:.0008});
  if(config.id==='contact')Object.assign(profile,{roughness:.86,transparent:true,opacity:.89,bumpScale:.0015});
  if(config.id==='works')Object.assign(profile,config.style==='receipt'?{roughness:.91,metalness:0,clearcoat:0,bumpMap:grain,bumpScale:.0025}:{roughness:.32,metalness:.72,clearcoat:.3,bumpMap:surfaceGrain('brushed'),bumpScale:.002});
- if(config.id==='works-index')Object.assign(profile,{roughness:.77,metalness:.03,envMapIntensity:.24,clearcoat:.08,clearcoatRoughness:.45,transparent:true,opacity:.75,transmission:0,thickness:.014,ior:1.45,bumpScale:.001});
+ if(config.id==='works-index')Object.assign(profile,{roughness:.77,metalness:.03,envMapIntensity:.24,clearcoat:.08,clearcoatRoughness:.45,transparent:true,opacity:.85,transmission:0,thickness:.014,ior:1.45,bumpScale:.001});
  if(config.id==='works-final')Object.assign(profile,{roughness:.61,metalness:.12,clearcoat:.14});
  if(config.style==='source-metal')Object.assign(profile,{metalness:.76,roughness:.35,clearcoat:.5,bumpMap:sourceMap,bumpScale:.0015});
  if(config.style==='source-paper')Object.assign(profile,{metalness:.06,roughness:.86,transparent:false,opacity:1,bumpScale:.0015});
@@ -99,5 +99,5 @@ export function paperMaterial(config,sourceMap) {
 
 export function reverseMaterial(config,map) {
  const colors={about:0xdfdcd0,archive:0xaec3ad,contact:0xdfdcd0,works:0xbcc5ce,'works-index':0xbfd6e1,'works-3d':0xc9c8ba,'works-final':0xc5d0d5};
- return new THREE.MeshPhysicalMaterial({color:config.id==='works-index'?0xd4d7d5:config.style==='receipt'?0xe9e9e3:colors[config.id]??config.back,map,alphaTest:config.cutout?.45:0,roughness:config.style==='receipt'?.91:config.id==='works'?.34:.78,metalness:config.style==='receipt'?0:config.id==='works'?.65:.04,side:THREE.BackSide,bumpMap:surfaceGrain(),bumpScale:.002,transparent:config.id==='works-index'||(['archive','contact'].includes(config.id)&&config.style!=='source-paper'),opacity:config.id==='works-index'?.75:config.style==='source-paper'?1:config.id==='contact'?.87:.94,depthWrite:true});
+ return new THREE.MeshPhysicalMaterial({color:config.id==='works-index'?0xd4d7d5:config.style==='receipt'?0xe9e9e3:colors[config.id]??config.back,map,alphaTest:config.cutout?.45:0,roughness:config.style==='receipt'?.91:config.id==='works'?.34:.78,metalness:config.style==='receipt'?0:config.id==='works'?.65:.04,side:THREE.BackSide,bumpMap:surfaceGrain(),bumpScale:.002,transparent:config.id==='works-index'||(['archive','contact'].includes(config.id)&&config.style!=='source-paper'),opacity:config.id==='works-index'?.85:config.style==='source-paper'?1:config.id==='contact'?.87:.94,depthWrite:true});
 }

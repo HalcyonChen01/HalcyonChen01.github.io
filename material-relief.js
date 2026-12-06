@@ -69,7 +69,7 @@ export function mountPaperThickness(sheet,reverse,thickness=.014) {
  for(let r=sheet.ny-1;r>0;r--)perimeter.push(r*(sheet.nx+1));
  const edgeGeometry=new THREE.BufferGeometry(),edgePositions=new Float32Array(perimeter.length*18);
  edgeGeometry.setAttribute('position',new THREE.BufferAttribute(edgePositions,3));
- const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:0xb9bec0,roughness:.62,transparent:true,opacity:.75,side:THREE.DoubleSide}));
+ const edge=new THREE.Mesh(edgeGeometry,new THREE.MeshStandardMaterial({color:0xb9bec0,roughness:.62,transparent:true,opacity:.85,side:THREE.DoubleSide}));
  edge.name='interactive-paper-thickness';sheet.mesh.add(edge);
  sheet.syncThickness=()=>{
   const p=front.attributes.position.array,n=front.attributes.normal.array,b=reverse.geometry.attributes.position.array;
