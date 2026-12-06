@@ -37,36 +37,27 @@ export function ribbonGeometry(length,width,phase=0,kind='flutter'){
 }
 
 function ribbonMaterials(){
- const pixels=new Uint8Array(64*8*4);
- for(let y=0;y<8;y++)for(let x=0;x<64;x++){
-  const i=(y*64+x)*4,white=(Math.floor(x/8)+Math.floor(y/4))%2===0;
-  pixels[i]=white?239:30;pixels[i+1]=white?239:39;pixels[i+2]=white?228:48;pixels[i+3]=255;
- }
- const checks=new THREE.DataTexture(pixels,64,8);checks.needsUpdate=true;checks.colorSpace=THREE.SRGBColorSpace;checks.magFilter=THREE.NearestFilter;checks.wrapS=THREE.RepeatWrapping;checks.repeat.x=2;
  const double={side:THREE.DoubleSide};
  const materials=[
-  new THREE.MeshPhysicalMaterial({...double,vertexColors:true,metalness:.44,roughness:.28,clearcoat:.8,iridescence:.55,envMapIntensity:.72}),
-  new THREE.MeshStandardMaterial({...double,color:0xd88a9b,roughness:.42,metalness:.16}),
+  new THREE.MeshPhysicalMaterial({...double,vertexColors:true,metalness:.62,roughness:.23,clearcoat:.8,iridescence:.55,envMapIntensity:.72}),
   new THREE.MeshPhysicalMaterial({...double,color:0xa6dcd8,roughness:.20,metalness:0,transmission:.25,transparent:true,opacity:.82,depthWrite:false,thickness:.008,clearcoat:1,iridescence:.65}),
-  new THREE.MeshStandardMaterial({...double,color:0x3869cd,roughness:.83,metalness:0}),
-  new THREE.MeshStandardMaterial({...double,map:checks,roughness:.62,metalness:.06}),
   new THREE.MeshPhysicalMaterial({...double,color:0xe1bd69,roughness:.24,metalness:.88,clearcoat:.45,envMapIntensity:.70}),
-  new THREE.MeshStandardMaterial({...double,color:0x273b40,roughness:.72,metalness:.08}),
+  new THREE.MeshStandardMaterial({...double,color:0x273b40,roughness:.64,metalness:.18}),
  ];
- ['iridescent-foil','rose-satin','transparent-film','cobalt-paper','checker-paper','brushed-gold','graphite-thread'].forEach((name,i)=>materials[i].name=name);
+ ['iridescent-foil','transparent-film','brushed-gold','graphite-thread'].forEach((name,i)=>materials[i].name=name);
  return materials;
 }
 
 export function mountEnvironmentAccents(group,ornaments){
  const materials=ribbonMaterials();
  const placements=[
-  [-2.25,.91,-.7,1.05,.032,-.28,'coil',0],
-  [2.85,.73,-.6,1.16,.047,.7,'flutter',1],
-  [-2.55,-1.10,-.4,.79,.027,-.55,'loop',2],
-  [3.32,1.10,-.65,.65,.034,-.65,'zigzag',3],
-  [2.95,-.75,-.5,.78,.056,-.35,'streamer',4],
-  [-3.24,.05,-.6,.86,.026,1.1,'arc',5],
-  [-2.03,-.22,-.55,.71,.016,1.35,'coil',6],
+  [-2.02,.95,-.7,.62,.023,-.28,'coil',0],
+  [2.62,.73,-.6,.62,.023,.90,'coil',0],
+  [-1.95,-1.14,-.4,.62,.021,-.55,'loop',1],
+  [2.65,1.12,-.65,.48,.019,-.70,'arc',2],
+  [2.15,-.74,-.5,.60,.014,1.05,'coil',3],
+  [-2.08,.10,-.6,.65,.022,1.16,'arc',2],
+  [-1.80,-.24,-.55,.58,.012,1.35,'coil',3],
  ];
  const ribbons=placements.map(([x,y,z,length,width,angle,kind,material],i)=>{
   const ribbon=new THREE.Mesh(ribbonGeometry(length,width,i*.9,kind),materials[material]);ribbon.name=`wind-ribbon-${i+1}`;

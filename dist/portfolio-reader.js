@@ -63,7 +63,9 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
  }
  function info(name) {
   const captions={about:'THE DESIGNER',contact:'LET’S TALK'};
-  host.innerHTML=`<section class="reader-info"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>${captions[name]}</span></div><div class="info-layout"><div class="info-copy">${panels[name]}</div><figure class="info-art"><img src="./assets/paper/${name==='about'?'about-metal.png':'contact-long.webp'}" alt="${name==='about'?'About Me':'Contact'} artwork"></figure></div></section>`;
+  host.innerHTML=name==='about'
+   ?`<section class="reader-info reader-about"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>${captions[name]}</span></div><div class="about-layout"><figure class="about-portrait"><img src="./assets/about/halcyon-portrait.webp" alt="Halcyon Chen in a cobblestone street, wearing a paper bag over her head" decoding="async"></figure><div class="about-copy">${panels[name]}</div></div></section>`
+   :`<section class="reader-info"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>${captions[name]}</span></div><div class="info-layout"><div class="info-copy">${panels[name]}</div><figure class="info-art"><img src="./assets/paper/contact-long.webp" alt="Contact artwork"></figure></div></section>`;
   const heading=host.querySelector('h2');heading.id='reader-title';heading.tabIndex=-1;
   show();routeTo('/'+name);
  }
