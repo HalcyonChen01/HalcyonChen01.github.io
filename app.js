@@ -180,6 +180,8 @@ async function boot(){try{
  new ResizeObserver(resize).observe(stage);
  renderer.setAnimationLoop(tick);
  resetButton.disabled=false;
+
+
 }catch(error){
  console.error(error);
  $('#loading')?.remove();
@@ -408,6 +410,7 @@ function tick(now) {
  }
  const swing=reducedMotion.matches?0:Math.sin(now*.00165)*.018+(defaultYaw-calendarRig.rotation.y)*.4;
  starGarland.rotation.z+=(swing-starGarland.rotation.z)*damping*.45;
+ starGarland.updateWind(now,reducedMotion.matches);
  for(const p of pages){
   if(p.focusPulse>0){
    p.focusPulse=Math.max(0,p.focusPulse-dt);
@@ -447,7 +450,7 @@ function tick(now) {
   }
  }
  syncKeychainVisibility(keychainPage);
- if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt);
+ if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt,drag?0:keychainPage.hover,reducedMotion.matches);
  if(!dialog.open && archivePlaque.mesh.visible && tween?.p!==archivePlaque && !(drag?.lifting && drag.page===archivePlaque)){
   const keychainContact=keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage);
   archivePlaque.rigid.update(dt,keychainContact?projectKeychain:null,reducedMotion.matches);

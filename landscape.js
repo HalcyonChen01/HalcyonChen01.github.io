@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mountEnvironmentAccents} from './environment-accents.js';
 
 export async function mountLandscape(scene,renderer) {
  const photo=await new THREE.TextureLoader().loadAsync(new URL('./assets/environment/alpine-meadow.webp',import.meta.url).href);
@@ -16,28 +17,33 @@ export async function mountLandscape(scene,renderer) {
  scene.environment=environment.texture;
  scene.environmentIntensity=.70;
  scene.environmentRotation.y=.45;
+ const probeTexture=photo.clone();probeTexture.mapping=THREE.UVMapping;probeTexture.wrapS=THREE.MirroredRepeatWrapping;probeTexture.repeat.x=2;probeTexture.anisotropy=4;probeTexture.needsUpdate=true;
  photo.dispose();sky.traverse(o=>{if(o.isMesh)o.geometry.dispose();});cloud.dispose();pmrem.dispose();
 
  const group=new THREE.Group();group.name='landscape-objects';scene.add(group);
  const mirror=new THREE.MeshPhysicalMaterial({color:0xe5eaee,metalness:1,roughness:.19,envMapIntensity:.80,clearcoat:.25});
- const glass=color=>new THREE.MeshPhysicalMaterial({color,roughness:.20,metalness:.02,transmission:.32,thickness:.3,ior:1.46,clearcoat:1,transparent:true,opacity:.46,envMapIntensity:.68});
- const materials=[mirror,glass(0xaec3ad),glass(0xc19152),glass(0x92b3d9),glass(0xa85d66)];
+ // Environment-preview balls retain visible sky/land detail instead of tinted glass.
+ const display=offset=>{const map=probeTexture.clone();map.offset.x=offset;map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({map,color:0xf4f7fa,roughness:.13,metalness:.08,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.52});};
+ const materials=[mirror,display(.02),display(.18),display(.33),display(.53)];
  // Outside the paper silhouette; these never enter the interaction hit list.
  const placements=[[-2.35,.84,-.4,.12,0],[-2.48,-.50,-.8,.075,3],[-2.78,-1.27,-.4,.15,1],[2.75,1.10,-1.2,.10,2],[2.67,.05,-.3,.14,0],[2.53,-1.15,-.2,.075,4],[.20,-2.07,-.35,.10,3]];
  const geometry=new THREE.SphereGeometry(1,32,24);
  const ornaments=placements.map(([x,y,z,r,m],i)=>{
   const sphere=new THREE.Mesh(geometry,materials[m]);sphere.name=`floating-sphere-${i+1}`;
-  sphere.position.set(x,y,z);sphere.scale.setScalar(r);sphere.userData.origin=sphere.position.clone();
+  sphere.position.set(x,y,z);sphere.scale.setScalar(r);sphere.userData.origin=sphere.position.clone();sphere.userData.environmentDisplay=m!==0;
   group.add(sphere);return sphere;
  });
+ const accents=mountEnvironmentAccents(group,ornaments);
  let px=0,py=0;
  const frame=document.querySelector('.frame');
- return {group,ornaments,update(now,dt,pointer,reduce,paused=false){
+ return {group,ornaments,accents,update(now,dt,pointer,reduce,paused=false){
   const t=reduce?0:now*.001;
   for(const [i,s]of ornaments.entries()){
    s.position.copy(s.userData.origin);
+   if(s.userData.environmentDisplay)s.rotation.set(reduce?0:Math.sin(t*.18+i)*.05,(reduce?0:t*.045)+i*.43,0);
    if(!reduce){s.position.y+=Math.sin(t*.31+i*1.72)*.038;s.position.x+=Math.sin(t*.19+i)*.016;}
   }
+  accents.update(now,reduce);
   const ease=1-Math.exp(-3*dt);
   px+=((reduce||paused?0:-pointer.x*5)-px)*ease;
   py+=((reduce||paused?0:pointer.y*3)-py)*ease;

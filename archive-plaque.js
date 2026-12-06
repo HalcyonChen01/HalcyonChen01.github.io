@@ -65,7 +65,7 @@ export function silverInk(artwork) {
 
 export class PlaqueDynamics {
  constructor(page,depth) {
-  this.page=page;this.depth=depth;this.angles=new THREE.Vector2();this.velocity=new THREE.Vector2();this.target=new THREE.Vector2();this.dragging=false;this.pointerId=null;this.contacts=0;
+  this.page=page;this.depth=depth;this.angles=new THREE.Vector2();this.velocity=new THREE.Vector2();this.target=new THREE.Vector2();this.dragging=false;this.pointerId=null;this.contacts=0;this.time=0;
   this.plane=new THREE.Plane();this.grab=new THREE.Vector3();this.startPoint=new THREE.Vector3();this.startAngles=new THREE.Vector2();
  }
  apply(){
@@ -87,6 +87,8 @@ export class PlaqueDynamics {
  reset(){this.end();this.angles.set(0,0);this.velocity.set(0,0);this.apply();}
  update(dt,keychain,reducedMotion=false){
   const h=Math.min(.05,Math.max(0,dt)),steps=Math.max(1,Math.ceil(h/(1/120))),step=h/steps;
+  this.time+=h;
+  if(!this.dragging){const hover=reducedMotion?0:(this.page.hover??0);this.target.set(Math.sin(this.time*1.45)*.034*hover,Math.sin(this.time*1.8)*.16*hover);}
   for(let n=0;n<steps;n++){
    const stiffness=this.dragging?55:16,damping=this.dragging?12:5.8;
    for(const axis of ['x','y']){
