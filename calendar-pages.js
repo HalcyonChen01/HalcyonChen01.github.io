@@ -3,13 +3,15 @@ import {writePaperShape} from './paper-motion.js';
 import {loadAnimatedPaper} from './animated-paper.js';
 import {paperMaterial,reverseMaterial} from './surface-materials.js';
 import {createArchivePlaque} from './archive-plaque.js';
-import {receiptArtwork} from './receipt-artwork.js';
+import {receiptArtwork,removeReceiptMatte} from './receipt-artwork.js';
+import {createAboutLayers} from './about-layers.js';
+import {raisedGrid,mountPaperThickness} from './material-relief.js';
 
 export const sections = [
- {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-v2.webp'},
- {id:'works-index', label:'Interactive Experience', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'interactive-experience.webp'},
+ {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-metal.png',backArtwork:'about-paper.png',cutout:true,style:'about-pair'},
+ {id:'works-index', label:'Interactive Experience', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'interactive-experience.webp',relief:true},
  {id:'works-final', label:'3D / Motion', x:.73, top:1.43, width:2.10, depth:.025, back:0xd4e1eb, bend:.84, sway:.015, artwork:'project-final.gif', animated:true},
- {id:'contact', x:-.97, top:.18, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-01.jpg'},
+ {id:'contact', x:-.97, top:.18, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-silver.webp',style:'source-paper'},
  {id:'works', label:'Projects', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'projects-receipt.png',cutout:true,style:'receipt'},
  {id:'archive', label:'Archive', x:.00, top:1.57, width:.88, depth:.36, back:0xe5eaec, angle:.16, bend:.18, sway:.012, artwork:'archive-calendar.webp', cutout:true},
 ];
@@ -35,9 +37,20 @@ export async function loadPaperArtwork() {
   const url=new URL('./assets/paper/'+section.artwork,import.meta.url);
   let image=section.animated?await loadAnimatedPaper(url.href):await loader.loadAsync(url.href);
   if(section.style==='receipt')image=receiptArtwork(image);
+  if(section.style==='about-pair'){
+   const back=await loader.loadAsync(new URL('./assets/paper/'+section.backArtwork,import.meta.url).href);
+   return [section.id,{front:image,back:cutoutArtwork(back)}];
+  }
   return [section.id,image];
  }));
  return Object.fromEntries(entries);
+}
+
+function cutoutArtwork(image) {
+ const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);
+ const pixels=ctx.getImageData(0,0,c.width,c.height);removeReceiptMatte(pixels.data,c.width,c.height);ctx.putImageData(pixels,0,0);
+ c.naturalWidth=c.width;c.naturalHeight=c.height;return c;
 }
 
 function print(config) {
@@ -76,7 +89,7 @@ function print(config) {
 }
 
 function createSheet(rig, config, artwork) {
- const nx=24, ny=58;
+ const nx=config.relief?96:24, ny=config.relief?132:58;
  const aspect=artwork?artwork.naturalWidth/artwork.naturalHeight:null;
  const w=config.width??config.height*aspect;
  const h=config.height??w/aspect;
@@ -135,11 +148,14 @@ function createSheet(rig, config, artwork) {
  const reverse=new THREE.Mesh(geometry,reverseMaterial(config,backMap));
  reverse.renderOrder=mesh.renderOrder;reverse.receiveShadow=true;mesh.add(reverse);
  const sheet={...config,width:w,height:h,mesh,mask,restAngle,base:new Float32Array(base),nx,ny,origin:mesh.position.clone(),corner:1,progress:0,hover:0};
+ if(config.relief){const relief=raisedGrid(artwork,nx,ny);sheet.vertexHeights=relief.vertexHeights;material.normalMap=relief.normalMap;material.normalScale.set(.48,.48);material.needsUpdate=true;}
  deformSheet(sheet,0);
+ if(config.relief)mountPaperThickness(sheet,reverse,.014);
  return sheet;
 }
 
-export function hasPaperAt(sheet,uv) {
+export function hasPaperAt(sheet,uv,object) {
+ if(sheet.containsHit)return sheet.containsHit(uv,object);
  if(sheet.contains)return sheet.contains(uv);
  if(!sheet.mask)return true;
  const {width,height,data}=sheet.mask;
@@ -154,7 +170,13 @@ export function deformSheet(sheet,progress,curl=0){
  writePaperShape(positions.array,sheet.base,sheet.nx,sheet.ny,sheet.height,progress,curl,sheet.corner);
  positions.needsUpdate=true;
  geometry.computeVertexNormals();
+ if(sheet.vertexHeights){
+  const normal=geometry.attributes.normal.array;
+  for(let i=0;i<sheet.vertexHeights.length;i++)for(let k=0;k<3;k++)positions.array[i*3+k]+=normal[i*3+k]*sheet.vertexHeights[i];
+  geometry.computeVertexNormals();
+ }
  geometry.computeBoundingSphere();
+ sheet.syncThickness?.();
  sheet.progress=progress;
  sheet.curl=curl;
 }
@@ -186,5 +208,5 @@ function mountBackingBoard(rig) {
 
 export function buildCalendar(rig, artwork) {
  mountBackingBoard(rig);
- return sections.map(config=>config.id==='archive'?createArchivePlaque(rig,config,artwork[config.id]):createSheet(rig,config,artwork[config.id]));
+ return sections.map(config=>config.id==='archive'?createArchivePlaque(rig,config,artwork[config.id]):config.id==='about'?createAboutLayers(rig,config,artwork.about,createSheet,deformSheet):createSheet(rig,config,artwork[config.id]));
 }

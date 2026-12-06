@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {KeychainPhysics} from './keychain-physics.js';
 import {surfaceGrain} from './surface-materials.js';
+import {createMoonFilm,arBadgeTexture} from './moon-film.js';
+import {reliefTexture} from './material-relief.js';
 const DOWN=new THREE.Vector3(0,-1,0);
 const chrome=new THREE.MeshStandardMaterial({color:0xe5e5e8,metalness:1,roughness:.13,envMapIntensity:1.55});
-const black=new THREE.MeshPhysicalMaterial({color:0xb7bcc3,metalness:.92,roughness:.32,bumpMap:surfaceGrain('brushed'),bumpScale:.002,anisotropy:.35,clearcoat:.2});
 const glass=new THREE.MeshPhysicalMaterial({color:0xe5eceb,roughness:.29,metalness:0,transmission:.52,thickness:.07,ior:1.45,clearcoat:1});
 function mesh(parent,geometry,material,x=0,y=0,z=0){
   const m=new THREE.Mesh(geometry,material);
@@ -40,12 +41,6 @@ function starShape(r){const s=new THREE.Shape();
   }s.closePath();
   return s;
 }
-function star(parent,r,color){const shape=starShape(r);
-  const g=new THREE.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelSize:.026,bevelThickness:.028,bevelSegments:2});
-  g.translate(0,0,-.027);
-  const mat=new THREE.MeshPhysicalMaterial({color,metalness:0,roughness:.16,transmission:.62,thickness:.15,clearcoat:1});
-  return mesh(parent,g,mat);
-}
 function labelTexture(lines,color){const c=document.createElement('canvas');
   c.width=512;
   c.height=768;
@@ -61,27 +56,11 @@ function labelTexture(lines,color){const c=document.createElement('canvas');
   t.colorSpace=THREE.SRGBColorSpace;
   return t;
 }
-function cameraModel(){const g=new THREE.Group();
-  slab(g,.62,.40,.20,.04,chrome);
-  slab(g,.59,.29,.21,.025,black,0,-.01,.006);
-  slab(g,.28,.085,.17,.015,chrome,0,.23,0);
-  slab(g,.18,.07,.05,.009,black,.16,.14,.13);
-  const lens=mesh(g,new THREE.CylinderGeometry(.145,.153,.18,40),black,-.06,0,.17);
-  lens.rotation.x=Math.PI/2;
-  for(const [r,z]of [[.147,.25],[.112,.275],[.092,.285]])ring(g,r,-.06,0,z);
-  const lensMat=new THREE.MeshPhysicalMaterial({color:0x102a54,metalness:.12,roughness:.06,transmission:.40,thickness:.08,clearcoat:1,iridescence:.25});
-  mesh(g,new THREE.SphereGeometry(.087,24,16),lensMat,-.06,0,.25).scale.z=.25;
-  mesh(g,new THREE.SphereGeometry(.023,12,8),new THREE.MeshBasicMaterial({color:0x7ca5d1}),-.085,.027,.278);
-  mesh(g,new THREE.CylinderGeometry(.035,.035,.025,16),new THREE.MeshStandardMaterial({color:0xa85d66,metalness:.6,roughness:.2}),.21,.235,0);
-  ring(g,.038,0,.29,0);
-  return g;
-}
-function textModel(texture) {
+function textModel(texture,normalMap) {
   const group = new THREE.Group();
   const geometry = new THREE.PlaneGeometry(.88, .88 * texture.image.height / texture.image.width);
-  // Alpha-cut layers retain the supplied chrome artwork and give the badge a
-  // shallow edge when viewed from an angle. The front remains unlit artwork.
-  const front = new THREE.MeshBasicMaterial({map:texture, alphaTest:.08, side:THREE.DoubleSide});
+  // Thick alpha-cut layers share a lit, iridescent metal front with a bevel normal map.
+  const front = new THREE.MeshPhysicalMaterial({map:texture,normalMap,normalScale:new THREE.Vector2(.75,.75),metalness:1,roughness:.14,clearcoat:1,iridescence:.8,iridescenceThicknessRange:[180,480],envMapIntensity:2.1,alphaTest:.08,side:THREE.DoubleSide});
   const edge = new THREE.MeshStandardMaterial({map:texture, color:0x737780, metalness:.85, roughness:.25, alphaTest:.08, side:THREE.DoubleSide});
   for (let layer=0; layer<7; layer++) {
     const face = mesh(group, geometry, layer===6 ? front : edge, 0, 0, -.03+layer*.01);
@@ -90,7 +69,8 @@ function textModel(texture) {
   return group;
 }
 export async function mountProjectKeychain(rig){
-  const letteringTexture = await new THREE.TextureLoader().loadAsync(new URL('./assets/keychain/metal-lettering.png',import.meta.url).href);
+  const moonImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/moon-film.png',import.meta.url).href);
+  const badge=arBadgeTexture(),letteringTexture=badge.map;
   letteringTexture.colorSpace = THREE.SRGBColorSpace;
   letteringTexture.anisotropy = 4;
   const alphaCanvas = document.createElement('canvas');
@@ -128,28 +108,49 @@ export async function mountProjectKeychain(rig){
     pendants.push({model,body,parent,radius});
     return body;
   }
-  const camera=pendant(cameraModel(),-.38,-1.00,.10,.29,leftAnchor);
+  const camera=pendant(createMoonFilm(moonImage,chrome),-.38,-1.00,.10,.29,leftAnchor);
   const lettering=new THREE.Group();
-  lettering.add(textModel(letteringTexture));
+  lettering.add(textModel(letteringTexture,badge.normalMap));
+  lettering.children[0].rotation.z=-Math.PI/2+.14;
   lettering.traverse(part=>{if(part.isMesh)part.userData.alphaMask=letteringAlpha;});
   pendant(lettering,.02,-1.36,.22,.29);
   const tag=new THREE.Group();
   slab(tag,.46,.73,.052,.045,glass);
-  const print=new THREE.MeshBasicMaterial({map:labelTexture(['Work','Showcase'],'#a85d66'),transparent:true,depthWrite:false});
+  const showcaseMap=labelTexture(['Work','Showcase'],'#ffffff');
+  const print=new THREE.MeshPhysicalMaterial({map:showcaseMap,metalness:1,roughness:.15,clearcoat:.9,envMapIntensity:2.2,normalMap:reliefTexture(showcaseMap.image,{alpha:true,strength:7}).normalMap,normalScale:new THREE.Vector2(.7,.7),transparent:true,alphaTest:.04,depthWrite:false});
   mesh(tag,new THREE.PlaneGeometry(.44,.69),print,0,0,.044);
   pendant(tag,.49,-1.04,.02,.29,rightAnchor);
-  let last=camera;
-  for(const [i,color]of [0x203bba,0xb78a35,0xa85d66].entries()){
-    const g=new THREE.Group();
-    star(g,.105,color);
-    last=pendant(g,-.46+i*.09,-1.52-i*.23,.13,.10,last);
+  // A real closed bead loop replaces the coloured star tail.
+  const beads=[];
+  for(let i=0;i<14;i++){
+    const theta=-Math.PI/2+(i+1)/(15)*Math.PI*2;
+    const body=physics.add(new THREE.Vector3(camera.position.x+Math.cos(theta)*.145,camera.position.y-.57-Math.sin(theta)*.245,.12),.026,.18);
+    const bead=new THREE.Group();bead.name='silver-bead-'+i;
+    mesh(bead,new THREE.SphereGeometry(.025,12,10),chrome);
+    bead.traverse(o=>{if(o.isMesh)o.userData.body=body;});root.add(bead);
+    pendants.push({model:bead,body,parent:camera,radius:.026});beads.push(body);
   }
+  physics.link(camera,beads[0]);
+  for(let i=1;i<beads.length;i++)physics.link(beads[i-1],beads[i]);
+  physics.link(beads[beads.length-1],camera);
+  // Two bending constraints retain the soft oval of the wire-supported loop.
+  physics.link(beads[3],beads[10]);physics.link(beads[5],beads[8]);
+  const beadPath=[camera,...beads,camera];
+  const wire=new THREE.InstancedMesh(new THREE.CylinderGeometry(.004,.004,1,6),chrome,beadPath.length-1);wire.name='bead-loop-wire';root.add(wire);
   // Warm-start under gravity so that joints start in a stable hanging pose.
   for(let i=0; i<240; i++)physics.step(1/120);
   for(const b of physics.bodies)b.previous.copy(b.position);
   const plane=new THREE.Plane(),worldPoint=new THREE.Vector3(),localPoint=new THREE.Vector3();
   let selected=null,pointerId=null,offset=new THREE.Vector3();
   function update(){
+    const wireTransform=new THREE.Object3D();
+    for(let i=0;i<beadPath.length-1;i++){
+      const a=beadPath[i].position.clone(),b=beadPath[i+1].position.clone(),direction=b.clone().sub(a).normalize();
+      if(i===0)a.addScaledVector(direction,.26);if(i===beadPath.length-2)b.addScaledVector(direction,-.26);
+      wireTransform.position.copy(a).lerp(b,.5);wireTransform.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+      wireTransform.scale.set(1,Math.max(.001,a.distanceTo(b)),1);wireTransform.updateMatrix();wire.setMatrixAt(i,wireTransform.matrix);
+    }
+    wire.instanceMatrix.needsUpdate=true;wire.computeBoundingSphere();
     for(const {model,body,parent}of pendants){model.position.copy(body.position);
       const dir=body.position.clone().sub(parent.position).normalize();
       model.quaternion.setFromUnitVectors(DOWN,dir);
