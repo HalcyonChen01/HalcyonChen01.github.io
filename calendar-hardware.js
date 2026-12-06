@@ -99,11 +99,17 @@ export function mountCalendarHardware(rig, hardware, environment, pages=[]) {
 
  const loopRadius=.053;
  const loop=new THREE.TorusGeometry(loopRadius,.0055,10,32);
- const archiveLoop=new THREE.Mesh(loop,polished);
- archiveLoop.position.set(1.87,1.511,.127);
- archiveLoop.scale.y=2.05;
- archiveLoop.rotation.y=Math.PI/2;
- rig.add(archiveLoop);
+ const project=pages.find(p=>p.id==='works');
+ const paperTop=project?visibleSheetTop(project,project.origin.x):1.409;
+ const paperZ=project?.origin.z??.075,bottom=paperTop-.018;
+ const ringPoints=[];
+ for(let i=0;i<64;i++){
+  const a=i/64*Math.PI*2,s=Math.sin(a);
+  ringPoints.push(new THREE.Vector3(project?.origin.x??1.87,(railHeight+bottom)/2+(railHeight-bottom)/2*s,(.133+paperZ)/2+(.133-paperZ)/2*s+.032*Math.cos(a)));
+ }
+ const projectRing=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ringPoints,true),64,.0055,8,true),polished);
+ projectRing.name='project-binding-ring';projectRing.userData.paperAttachment={top:paperTop,depth:paperZ};
+ rig.add(projectRing);
  const starLoop=new THREE.Mesh(loop,brass);
  starLoop.position.set(starX,railHeight,(railDepth+starDepth)/2);
  starLoop.rotation.y=Math.PI/2;

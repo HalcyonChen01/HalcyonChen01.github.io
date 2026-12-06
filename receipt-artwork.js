@@ -22,10 +22,7 @@ export function receiptArtwork(image) {
  const ctx=source.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);
  const pixels=ctx.getImageData(0,0,source.width,source.height);
  removeReceiptMatte(pixels.data,source.width,source.height);ctx.putImageData(pixels,0,0);
- // Fit the whole reference inside the existing tab dimensions, without stretching.
- const c=document.createElement('canvas');c.width=910;c.height=1729;
- const scale=Math.min(c.width/source.width,c.height/source.height),w=source.width*scale,h=source.height*scale;
- c.getContext('2d').drawImage(source,(c.width-w)/2,(c.height-h)/2,w,h);
- c.naturalWidth=c.width;c.naturalHeight=c.height;
- return c;
+ // Preserve this receipt's own proportions and top edge so the ring can bind it.
+ source.naturalWidth=source.width;source.naturalHeight=source.height;
+ return source;
 }
