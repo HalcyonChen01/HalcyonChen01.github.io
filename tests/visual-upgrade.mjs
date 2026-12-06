@@ -15,7 +15,7 @@ assert.equal(sections.length,6);
 assert.deepEqual(sections.map(s=>s.id),['about','works-index','works-final','contact','works','archive']);
 assert.ok(!sections.some(s=>['works-3d','ochre-sample'].includes(s.id)));
 const configs=vm.runInNewContext(previous.slice(previous.indexOf('export const sections = ')+7,previous.indexOf('export const projects'))+';sections');
-for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])if(!(section.id==='contact'&&['x','top'].includes(key)))assert.equal(section[key],old[key]);if(section.id==='works-final'){assert.equal(section.artwork,'motion-silver.webp');assert.ok(!section.animated);}}
+for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])if(!(section.id==='contact'&&['x','top'].includes(key))&&!(section.id==='works'&&key==='top'))assert.equal(section[key],old[key]);if(section.id==='works-final'){assert.equal(section.artwork,'motion-silver.webp');assert.ok(!section.animated);}}
 assert.equal(sections.find(s=>s.id==='works').style,'receipt');
 assert.equal(sections.find(s=>s.id==='contact').artwork,'contact-long.webp');
 assert.equal(sections.find(s=>s.id==='works-index').artwork,'interactive-blue.webp');
@@ -45,7 +45,27 @@ const receiptMaterial=paperMaterial({id:'works',style:'receipt'},new THREE.Textu
 const {buildCalendar}=await import(base+'calendar-pages.js');
 const artwork=Object.fromEntries(sections.filter(s=>s.artwork).map(s=>[s.id,{naturalWidth:1000,naturalHeight:s.id==='works-final'?1333:1400}]));
 artwork.about={front:{naturalWidth:1086,naturalHeight:1448},back:{naturalWidth:1087,naturalHeight:1447}};
+artwork.contact={naturalWidth:680,naturalHeight:2048};
 const rig=new THREE.Group(),pages=buildCalendar(rig,artwork);assert.equal(pages.length,6);
+const contact=pages.find(p=>p.id==='contact');
+assert.ok(contact.height<=contact.maxHeight);
+assert.ok(Math.abs(contact.width/contact.height-680/2048)<1e-8,'Fit Contact without stretching its image');
+const {layout}=await import(base+'calendar-layout.js');
+assert.ok(contact.origin.y-contact.height>=layout.panelBottom+.0349,'Contact stays inside the backing bottom');
+// Front paper projects slightly larger than the backing behind it. Check the
+// silhouette against the backing plane, not only their world-space bottom edges.
+const {centerCalendar}=await import(base+'calendar-layout.js');
+for(const yaw of [12,15,18])for(const pitch of [-1.5,0,1.5]){
+ const installation=new THREE.Group();installation.rotation.set(THREE.MathUtils.degToRad(pitch),THREE.MathUtils.degToRad(yaw),0);
+ const camera=new THREE.PerspectiveCamera(38,16/9,.1,50);camera.position.set(.17,-.038,7);centerCalendar(installation,camera);
+ const eye=installation.worldToLocal(camera.position.clone());
+ for(const side of [-1,1]){
+  const corner=new THREE.Vector3(contact.origin.x+side*contact.width/2,contact.origin.y-contact.height,contact.origin.z);
+  const direction=corner.clone().sub(eye),t=(-.0675-eye.z)/direction.z;
+  const onBacking=eye.clone().addScaledVector(direction,t);
+  assert.ok(onBacking.y>=layout.panelBottom&&onBacking.x>=layout.panelLeft&&onBacking.x<=layout.panelRight,'Projected Contact edge is contained by the backing');
+ }
+}
 const {paperWind,mountLandscape}=await import(base+'landscape.js');
 const p=pages.find(p=>p.id==='contact'),before=new Float32Array(p.mesh.geometry.attributes.position.array);
 for(let i=0;i<100;i++)paperWind(p,i*50,false);

@@ -53,15 +53,6 @@ function openPanel(name,category='all') {
  selected=name;
  if(name==='works'||name==='archive')reader.collection(name,category);
  else reader.info(name);
- const copy = $('.copy-email');
- if(copy)copy.onclick = async () => {
-  try {
-   await navigator.clipboard.writeText(email);
-   $('.copy-status').textContent = '已复制';
-  } catch {
-   $('.copy-status').textContent = '请选中并复制上方邮箱';
-  }
- };
 }
 
 function openPaper(page) {
@@ -87,9 +78,11 @@ function openPaper(page) {
 }
 
 document.querySelectorAll('[data-panel]').forEach(button =>
- button.addEventListener('click', () => openPanel(button.dataset.panel)));
+ button.addEventListener('click', event => {if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();openPanel(button.dataset.panel);}));
 document.querySelectorAll('[data-sheet]').forEach(link=>{
  link.addEventListener('click',event=>{
+  if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
   if(!ready){event.preventDefault();openPanel('works');return;}
   const page=pages.find(item=>item.id===link.dataset.sheet);
   if(!page)return;
@@ -103,6 +96,7 @@ document.querySelectorAll('[data-sheet]').forEach(link=>{
   selected=page.id;
   hovered=null;
   renderer.domElement.focus({preventScroll:true});
+  openPanel('works');
  });
 });
 $('.close').onclick = () => dialog.close();

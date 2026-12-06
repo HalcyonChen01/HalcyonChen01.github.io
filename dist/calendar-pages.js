@@ -12,8 +12,8 @@ export const sections = [
  {id:'about', x:-.82, top:1.46, height:1.33, depth:.185, back:0xe3d7be, bend:.95, sway:.025, artwork:'about-metal.png',backArtwork:'about-paper.png',cutout:true,style:'about-pair'},
  {id:'works-index', label:'Interactive Experience', x:.73, top:1.43, width:1.87, depth:.101, back:0xd2ced0, bend:.84, sway:.015, artwork:'interactive-blue.webp',relief:true,style:'source-print'},
  {id:'works-final', label:'3D / Motion', x:.73, top:1.43, width:2.10, depth:.025, back:0xd4e1eb, bend:.84, sway:.015, artwork:'motion-silver.webp', style:'source-paper'},
- {id:'contact', x:layout.contactX, top:layout.contactTop, width:.83, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-long.webp',style:'source-paper'},
- {id:'works', label:'Projects', x:1.87, top:1.40, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'projects-receipt.png',cutout:true,style:'receipt'},
+ {id:'contact', x:layout.contactX, top:layout.contactTop, width:.83, maxHeight:layout.contactTop-layout.panelBottom-.14, depth:.11, back:0xe2d6c0, bend:1.55, sway:-.05, artwork:'contact-long.webp',style:'source-paper'},
+ {id:'works', label:'Projects', x:1.87, top:1.425, width:.50, depth:.075, back:0xd7c5a8, bend:1.45, sway:.095, artwork:'projects-blue.webp',cutout:true,style:'receipt'},
  {id:'archive', label:'Archive', x:.00, top:1.57, width:.88, depth:.36, back:0xe5eaec, angle:.16, bend:.18, sway:.012, artwork:'archive-calendar.webp', cutout:true},
 ];
 
@@ -95,8 +95,10 @@ function print(config) {
 function createSheet(rig, config, artwork) {
  const nx=config.relief?96:24, ny=config.relief?132:58;
  const aspect=artwork?artwork.naturalWidth/artwork.naturalHeight:null;
- const w=config.width??config.height*aspect;
- const h=config.height??w/aspect;
+ const naturalW=config.width??config.height*aspect;
+ const naturalH=config.height??naturalW/aspect;
+ const fit=config.maxHeight?Math.min(1,config.maxHeight/naturalH):1;
+ const w=naturalW*fit,h=naturalH*fit;
  const base=[], uv=[], indices=[];
  for(let row=0;row<=ny;row++){
   const t=row/ny;

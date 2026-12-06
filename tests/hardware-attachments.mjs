@@ -15,6 +15,7 @@ for(const yaw of [0,12,18]){
  const pages=[
   {id:'about',origin:new THREE.Vector3(-.82,1.46,.185),width:1.13,height:1.33,layers:[{mask:{width,height,data},mesh:{position:{z:.009}}}]},
   {id:'works-index',origin:new THREE.Vector3(.73,1.43,.101)},
+  {id:'works',origin:new THREE.Vector3(1.87,1.425,.075),width:.5,height:.5*1915/821,mask:{width,height,data}},
  ];
  mountCalendarHardware(rig,hardware.scene,null,pages);
  for(const [i,name]of ['clip-left','clip-right'].entries()){
@@ -28,5 +29,8 @@ for(const yaw of [0,12,18]){
   assert.ok(Math.abs((pin.min.y+pin.max.y)/2-pinY)<1e-6,'Upper pin remains at the rail while the jaw extends');
  }
  assert.equal(rig.children.filter(p=>p.name==='clip-rail-link').length,2);
+ const binding=rig.getObjectByName('project-binding-ring'),b=boundsInRig(binding,rig),attachment=binding.userData.paperAttachment;
+ assert.ok(b.min.y<attachment.top-.012&&b.min.y>attachment.top-.025,'Ring overlaps the visible receipt edge by 12–25 mm');
+ assert.ok(Math.abs(b.max.y-1.615)<.006,'Ring remains on the rail');
 }
 console.log('PASS: actual GLB clip jaws overlap both paper edges, pinch at each face depth, and retain upper rail anchors at three installation rotations.');
