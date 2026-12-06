@@ -11,26 +11,66 @@ function lightTexture(cross=false){
  const texture=new THREE.DataTexture(data,size,size);texture.needsUpdate=true;texture.magFilter=texture.minFilter=THREE.LinearFilter;return texture;
 }
 
-export function ribbonGeometry(length,width,phase=0){
- const positions=[],colors=[],indices=[],segments=72;
+export function ribbonGeometry(length,width,phase=0,kind='flutter'){
+ const positions=[],colors=[],uv=[],indices=[],segments=96;
  const stops=[new THREE.Color('#7bcfce'),new THREE.Color('#e0e7d3'),new THREE.Color('#db8faf'),new THREE.Color('#779cdb')];
+ const point=t=>{
+  const x=(t-.5)*length,a=t*Math.PI*6+phase;
+  if(kind==='coil')return new THREE.Vector3(x,Math.sin(a)*.11,Math.cos(a)*.11);
+  if(kind==='loop')return new THREE.Vector3(x*.45+Math.sin(t*Math.PI*2)*length*.26,Math.cos(t*Math.PI*2)*.17,Math.sin(t*Math.PI*4)*.05);
+  if(kind==='arc')return new THREE.Vector3(x,Math.sin(t*Math.PI)*.22,Math.sin(t*Math.PI*2+phase)*.06);
+  if(kind==='zigzag')return new THREE.Vector3(x,Math.asin(Math.sin(t*Math.PI*6))*.055,Math.cos(t*Math.PI*3)*.035);
+  if(kind==='streamer')return new THREE.Vector3(x,Math.sin(t*Math.PI*1.3+phase)*.055,Math.sin(t*Math.PI*2)*.12);
+  return new THREE.Vector3(x,Math.sin(t*Math.PI*3+phase)*.14+Math.cos(t*Math.PI)*.08,Math.cos(t*Math.PI*3+phase)*.13);
+ };
  for(let i=0;i<=segments;i++){
-  const t=i/segments,a=t*Math.PI*3+phase;
-  const center=new THREE.Vector3((t-.5)*length,Math.sin(a)*.14+Math.cos(t*Math.PI)*.08,Math.cos(a)*.13);
-  const across=new THREE.Vector3(0,Math.cos(a*.6),Math.sin(a*.6)).multiplyScalar(width*(.3+.7*Math.sin(Math.PI*t))*.5);
-  const c=stops[Math.min(2,Math.floor(t*3))].clone().lerp(stops[Math.min(3,Math.floor(t*3)+1)],(t*3)%1);
-  for(const side of [-1,1]){positions.push(...center.clone().addScaledVector(across,side).toArray());colors.push(...c.toArray());}
+  const t=i/segments,center=point(t),tangent=point(Math.min(1,t+.001)).sub(point(Math.max(0,t-.001))).normalize();
+  const normal=new THREE.Vector3().crossVectors(new THREE.Vector3(0,0,1),tangent).normalize(),binormal=new THREE.Vector3().crossVectors(tangent,normal);
+  const twist=kind==='coil'?t*Math.PI*.75:Math.sin(t*Math.PI*2+phase)*.75;
+  const across=normal.multiplyScalar(Math.cos(twist)).addScaledVector(binormal,Math.sin(twist)).multiplyScalar(width*(.55+.45*Math.sin(Math.PI*t))*.5);
+  const ct=Math.min(2.99999,t*3),ci=Math.floor(ct),c=stops[ci].clone().lerp(stops[ci+1],ct-ci);
+  for(const side of [-1,1]){positions.push(...center.clone().addScaledVector(across,side).toArray());colors.push(...c.toArray());uv.push(t,(side+1)/2);}
   if(i<segments){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}
  }
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
- g.userData.rest=new Float32Array(g.attributes.position.array);return g;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
+ g.userData.rest=new Float32Array(g.attributes.position.array);g.userData.kind=kind;return g;
+}
+
+function ribbonMaterials(){
+ const pixels=new Uint8Array(64*8*4);
+ for(let y=0;y<8;y++)for(let x=0;x<64;x++){
+  const i=(y*64+x)*4,white=(Math.floor(x/8)+Math.floor(y/4))%2===0;
+  pixels[i]=white?239:30;pixels[i+1]=white?239:39;pixels[i+2]=white?228:48;pixels[i+3]=255;
+ }
+ const checks=new THREE.DataTexture(pixels,64,8);checks.needsUpdate=true;checks.colorSpace=THREE.SRGBColorSpace;checks.magFilter=THREE.NearestFilter;checks.wrapS=THREE.RepeatWrapping;checks.repeat.x=2;
+ const double={side:THREE.DoubleSide};
+ const materials=[
+  new THREE.MeshPhysicalMaterial({...double,vertexColors:true,metalness:.44,roughness:.28,clearcoat:.8,iridescence:.55,envMapIntensity:.72}),
+  new THREE.MeshStandardMaterial({...double,color:0xd88a9b,roughness:.42,metalness:.16}),
+  new THREE.MeshPhysicalMaterial({...double,color:0xa6dcd8,roughness:.20,metalness:0,transmission:.25,transparent:true,opacity:.82,depthWrite:false,thickness:.008,clearcoat:1,iridescence:.65}),
+  new THREE.MeshStandardMaterial({...double,color:0x3869cd,roughness:.83,metalness:0}),
+  new THREE.MeshStandardMaterial({...double,map:checks,roughness:.62,metalness:.06}),
+  new THREE.MeshPhysicalMaterial({...double,color:0xe1bd69,roughness:.24,metalness:.88,clearcoat:.45,envMapIntensity:.70}),
+  new THREE.MeshStandardMaterial({...double,color:0x273b40,roughness:.72,metalness:.08}),
+ ];
+ ['iridescent-foil','rose-satin','transparent-film','cobalt-paper','checker-paper','brushed-gold','graphite-thread'].forEach((name,i)=>materials[i].name=name);
+ return materials;
 }
 
 export function mountEnvironmentAccents(group,ornaments){
- const material=new THREE.MeshPhysicalMaterial({vertexColors:true,metalness:.44,roughness:.28,clearcoat:.8,clearcoatRoughness:.22,iridescence:.55,iridescenceIOR:1.3,side:THREE.DoubleSide,envMapIntensity:.72});
- const ribbons=[[-2.25,.91,-.7,1.05,.034,-.28],[2.85,.73,-.6,1.16,.041,.7],[-2.55,-1.49,-.4,.79,.030,-.55]].map(([x,y,z,length,width,angle],i)=>{
-  const ribbon=new THREE.Mesh(ribbonGeometry(length,width,i*.9),material);ribbon.name=`wind-ribbon-${i+1}`;
-  ribbon.position.set(x,y,z);ribbon.rotation.z=angle;ribbon.userData.origin=ribbon.position.clone();ribbon.userData.angle=angle;group.add(ribbon);return ribbon;
+ const materials=ribbonMaterials();
+ const placements=[
+  [-2.25,.91,-.7,1.05,.032,-.28,'coil',0],
+  [2.85,.73,-.6,1.16,.047,.7,'flutter',1],
+  [-2.55,-1.10,-.4,.79,.027,-.55,'loop',2],
+  [3.32,1.10,-.65,.65,.034,-.65,'zigzag',3],
+  [2.95,-.75,-.5,.78,.056,-.35,'streamer',4],
+  [-3.24,.05,-.6,.86,.026,1.1,'arc',5],
+  [-2.03,-.22,-.55,.71,.016,1.35,'coil',6],
+ ];
+ const ribbons=placements.map(([x,y,z,length,width,angle,kind,material],i)=>{
+  const ribbon=new THREE.Mesh(ribbonGeometry(length,width,i*.9,kind),materials[material]);ribbon.name=`wind-ribbon-${i+1}`;
+  ribbon.position.set(x,y,z);ribbon.rotation.z=angle;ribbon.userData.origin=ribbon.position.clone();ribbon.userData.angle=angle;ribbon.userData.shape=kind;group.add(ribbon);return ribbon;
  });
  const starMap=lightTexture(true),haloMap=lightTexture();
  const glints=[0,4,2,5].map((ball,i)=>{

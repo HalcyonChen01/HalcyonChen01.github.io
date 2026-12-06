@@ -1,0 +1,22 @@
+Panorama display spheres — Poly Haven, CC0 assets.
+Unmodified low-resolution panoramic previews, downloaded from the official CDN.
+These images are color photographs on the display spheres, not replacements for
+the portfolio's shared lighting environment.
+
+probe-forest.png — Snowy Forest, Adrian Kubasa
+https://polyhaven.com/a/snowy_forest
+https://cdn.polyhaven.com/asset_img/primary/snowy_forest.png?height=256
+
+probe-lake.png — Winter Lake 01, Sergej Majboroda
+https://polyhaven.com/a/winter_lake_01
+https://cdn.polyhaven.com/asset_img/primary/winter_lake_01.png?height=256&quality=95
+
+probe-city.png — Venice Sunset, Greg Zaal
+https://polyhaven.com/a/venice_sunset
+https://cdn.polyhaven.com/asset_img/primary/venice_sunset.png?height=256&quality=95
+
+probe-coast.png — Secluded Beach, Greg Zaal
+https://polyhaven.com/a/secluded_beach
+https://cdn.polyhaven.com/asset_img/primary/secluded_beach.png?height=256&quality=95
+
+alpine-meadow.webp and meadow-foreground-full.webp — supplied by the Site owner.

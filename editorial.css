@@ -6,7 +6,8 @@ body{padding:0}.frame{height:100svh;min-height:420px;border:0;border-radius:0;bo
 .landscape-depth:before{content:'';position:absolute;inset:0;background:url('./assets/environment/alpine-meadow.webp') center/cover no-repeat;will-change:transform}
 .landscape-depth:before{filter:blur(3px);mask-image:linear-gradient(#000 0%,#000 43%,transparent 76%);transform:translate3d(calc(var(--landscape-x,0px)*.65),calc(var(--landscape-y,0px)*.65),0)}
 /* The supplied alpha cutout is an in-focus foreground, above the 3D stage. */
-.landscape-foreground{position:absolute;inset:-16px;z-index:4;pointer-events:none;background:url('./assets/environment/meadow-foreground-close.webp') center bottom/max(100%,900px) auto no-repeat;filter:none;transform:translate3d(calc(var(--landscape-x,0px)*1.25),calc(var(--landscape-y,0px)*1.25),0);will-change:transform}
+.landscape-foreground{position:absolute;inset:-16px;z-index:4;pointer-events:none;background:url('./assets/environment/meadow-foreground-full.webp') center/cover no-repeat;filter:none;transition:filter .85s ease,opacity .85s ease;transform:translate3d(calc(var(--landscape-x,0px)*1.25),calc(var(--landscape-y,0px)*1.25),0);will-change:transform}
+.frame:not(.scene-ready) .landscape-foreground{filter:blur(12px);opacity:.78}
 .is-reading .landscape-foreground{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.landscape-depth:before,.landscape-depth:after,.landscape-foreground{transform:none;will-change:auto}}
 .frame:after{opacity:.04}

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {mountEnvironmentAccents} from './environment-accents.js';
 
+export const probeSources=['probe-forest.png','probe-lake.png','probe-city.png','probe-coast.png','alpine-meadow.webp'];
+
 export async function mountLandscape(scene,renderer) {
  const photo=await new THREE.TextureLoader().loadAsync(new URL('./assets/environment/alpine-meadow.webp',import.meta.url).href);
  photo.colorSpace=THREE.SRGBColorSpace;
@@ -17,16 +19,20 @@ export async function mountLandscape(scene,renderer) {
  scene.environment=environment.texture;
  scene.environmentIntensity=.70;
  scene.environmentRotation.y=.45;
- const probeTexture=photo.clone();probeTexture.mapping=THREE.UVMapping;probeTexture.wrapS=THREE.MirroredRepeatWrapping;probeTexture.repeat.x=2;probeTexture.anisotropy=4;probeTexture.needsUpdate=true;
+ const probeTextures=await Promise.all(probeSources.map(async source=>{
+  const map=await new THREE.TextureLoader().loadAsync(new URL('./assets/environment/'+source,import.meta.url).href);
+  map.colorSpace=THREE.SRGBColorSpace;map.mapping=THREE.UVMapping;map.anisotropy=4;
+  map.wrapS=source==='alpine-meadow.webp'?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping;
+  map.repeat.x=source==='alpine-meadow.webp'?2:1;map.userData.source=source;return map;
+ }));
  photo.dispose();sky.traverse(o=>{if(o.isMesh)o.geometry.dispose();});cloud.dispose();pmrem.dispose();
 
  const group=new THREE.Group();group.name='landscape-objects';scene.add(group);
  const mirror=new THREE.MeshPhysicalMaterial({color:0xe5eaee,metalness:1,roughness:.19,envMapIntensity:.80,clearcoat:.25});
  // Environment-preview balls retain visible sky/land detail instead of tinted glass.
- const display=offset=>{const map=probeTexture.clone();map.offset.x=offset;map.needsUpdate=true;return new THREE.MeshPhysicalMaterial({map,color:0xf4f7fa,roughness:.13,metalness:.08,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.52});};
- const materials=[mirror,display(.02),display(.18),display(.33),display(.53)];
+ const materials=[mirror,...probeTextures.map(map=>new THREE.MeshPhysicalMaterial({map,color:0xf4f7fa,roughness:.13,metalness:.08,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.52}))];
  // Outside the paper silhouette; these never enter the interaction hit list.
- const placements=[[-2.35,.84,-.4,.12,0],[-2.48,-.50,-.8,.075,3],[-2.78,-1.27,-.4,.15,1],[2.75,1.10,-1.2,.10,2],[2.67,.05,-.3,.14,0],[2.53,-1.15,-.2,.075,4],[.20,-2.07,-.35,.10,3]];
+ const placements=[[-2.35,.84,-.4,.12,0],[-2.48,-.50,-.8,.075,3],[-2.78,-.90,-.4,.15,1],[2.75,1.10,-1.2,.10,2],[2.67,.05,-.3,.14,0],[2.53,-1.15,-.2,.075,4],[2.37,-1.55,-.35,.10,5]];
  const geometry=new THREE.SphereGeometry(1,32,24);
  const ornaments=placements.map(([x,y,z,r,m],i)=>{
   const sphere=new THREE.Mesh(geometry,materials[m]);sphere.name=`floating-sphere-${i+1}`;
