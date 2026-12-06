@@ -12,9 +12,18 @@ function modelMesh(parent,geometry,material,x=0,y=0,z=0){
  const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
 function photoMap(image,box) {
- const [x,y,w,h]=box,map=new THREE.Texture(image);
+ const canvas=document.createElement('canvas');canvas.width=image.naturalWidth||image.width;canvas.height=image.naturalHeight||image.height;
+ const context=canvas.getContext('2d');context.filter='saturate(1.38) contrast(1.06)';context.drawImage(image,0,0);
+ const [x,y,w,h]=box,map=new THREE.CanvasTexture(canvas);
  const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
  map.repeat.set(w/iw,h/ih);map.offset.set(x/iw,1-(y+h)/ih);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true;return map;
+}
+function filmFrameTexture(){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');
+ const gradient=ctx.createLinearGradient(0,0,512,512);
+ if(gradient?.addColorStop){for(const [p,c]of [[0,'#66d8ef'],[.18,'#2a71af'],[.43,'#8261a4'],[.69,'#af568c'],[.88,'#d5a14f'],[1,'#6fd9e6']])gradient.addColorStop(p,c);ctx.fillStyle=gradient;}
+ else ctx.fillStyle='#8261a4';
+ ctx.fillRect(0,0,512,512);const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;return map;
 }
 function filmText(back=false){
  const c=document.createElement('canvas');c.width=c.height=768;const ctx=c.getContext('2d');
@@ -38,9 +47,14 @@ export function createMoonFilm(image,chrome) {
   }else{const hole=new THREE.Path();hole.absarc(w*.355,w*.355,.023,0,Math.PI*2,false);shape.holes.push(hole);}
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:.014,bevelEnabled:true,bevelSize:.006,bevelThickness:.004,bevelSegments:3,curveSegments:12});geometry.translate(0,0,-.007);
   const mat=new THREE.MeshPhysicalMaterial({color:isBack?0xada0b4:0xe0dacb,metalness:isBack?.32:.16,roughness:.29,clearcoat:1,clearcoatRoughness:.12,iridescence:isBack?.65:.08,transmission:isBack?.12:.04,thickness:.014});
-  modelMesh(layer,geometry,mat);
+  if(isBack){
+   const uv=geometry.attributes.uv,p=geometry.attributes.position;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/w+.5);
+   uv.needsUpdate=true;
+  }
+  modelMesh(layer,geometry,isBack?[new THREE.MeshBasicMaterial({map:filmFrameTexture(),toneMapped:false}),mat]:mat);
   const map=photoMap(image,isBack?[585,638,355,305]:[226,430,385,345]);
-  const photo=new THREE.MeshPhysicalMaterial({map,roughness:.30,metalness:.08,clearcoat:.9});
+  const photo=new THREE.MeshBasicMaterial({map,toneMapped:false});
   modelMesh(layer,new THREE.PlaneGeometry(w*.74,w*.67),photo,0,-.015,.012);
   modelMesh(layer,new THREE.PlaneGeometry(w*.98,w*.98),new THREE.MeshStandardMaterial({map:filmText(isBack),transparent:true,alphaTest:.03,depthWrite:false,roughness:.5}),0,0,.016);
   if(!isBack)modelMesh(layer,new THREE.TorusGeometry(.025,.005,8,32),chrome,w*.355,w*.355,.012);

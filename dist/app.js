@@ -6,6 +6,7 @@ import {mountCalendarHardware, mountStarGarland} from './calendar-hardware.js';
 import {mountProjectKeychain} from './project-keychain.js';
 import {createKeychainPage, syncKeychainVisibility} from './keychain-page.js';
 import {updateAnimatedPaper} from './animated-paper.js';
+import {centerCalendar} from './calendar-layout.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -190,6 +191,7 @@ function resize() {
  calendarCamera.lookAt(calendarCamera.position.x,calendarCamera.position.y,0);
  calendarCamera.updateMatrixWorld();
  calendarCamera.updateProjectionMatrix();
+ centerCalendar(calendarRig,calendarCamera);
  renderer.setSize(w,h);
 }
 
@@ -449,6 +451,7 @@ function tick(now) {
  }
  for(const p of pages)if(p.mesh.visible)p.updateLayers?.(dt,drag?.page===p||tween?.p===p||dialog.open,reducedMotion.matches);
  landscape.update(now,dt,pointer,reducedMotion.matches,!!drag||!!tween||dialog.open);
+ centerCalendar(calendarRig,calendarCamera);
  renderer.render(calendarScene,calendarCamera);
 }
 boot();
