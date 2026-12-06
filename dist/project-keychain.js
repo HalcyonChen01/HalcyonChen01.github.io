@@ -69,7 +69,7 @@ function textModel(texture) {
   return group;
 }
 export async function mountProjectKeychain(rig){
-  const moonImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/moon-film.png',import.meta.url).href);
+  const moonImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/moon-film-blue.webp',import.meta.url).href);
   const badgeImage=silverBadgeArtwork(await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/ar-silver-tall.webp',import.meta.url).href));
   const letteringTexture=new THREE.Texture(badgeImage);letteringTexture.needsUpdate=true;
   letteringTexture.colorSpace = THREE.SRGBColorSpace;

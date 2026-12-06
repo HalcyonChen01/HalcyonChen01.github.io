@@ -64,7 +64,7 @@ export function mapPigment(id,r,g,b,y=0) {
 }
 
 export function pigmentMap(config,map) {
- if(config.animated || !config.artwork || ['receipt','source-paper','source-metal'].includes(config.style))return map;
+ if(config.animated || !config.artwork || ['receipt','source-paper','source-metal','source-print'].includes(config.style))return map;
  const source=map.image,c=document.createElement('canvas');
  c.width=source.naturalWidth||source.width;c.height=source.naturalHeight||source.height;
  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0);

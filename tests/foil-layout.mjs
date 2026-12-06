@@ -6,10 +6,11 @@ import {bakedChrome,badgeWalls} from '../dist/baked-metal.js';
 
 const about=sections.find(p=>p.id==='about'),contact=sections.find(p=>p.id==='contact');
 assert.equal(contact.x,about.x);assert.ok(contact.top>about.top-about.height);assert.ok(contact.depth<about.depth);assert.equal(layout.aboutScaleX,1.13);
-const panel=oilFilmPanel();assert.equal(panel.material.map,null);assert.equal(panel.children.length,0);assert.ok(panel.material.transparent&&panel.material.transmission>.8&&panel.material.iridescence===1);
+const panel=oilFilmPanel();assert.equal(panel.material.map,null);assert.equal(panel.children.length,0);assert.ok(panel.material.transparent&&panel.material.transmission>.3&&panel.material.opacity<.8);assert.equal(panel.material.thickness,.065);
 panel.geometry.computeBoundingBox();
 assert.ok(Math.abs(panel.geometry.boundingBox.min.x+panel.position.x-layout.panelLeft)<1e-6);
 assert.ok(Math.abs(panel.geometry.boundingBox.max.x+panel.position.x-layout.panelRight)<1e-6);
+assert.ok(panel.geometry.boundingBox.max.z-panel.geometry.boundingBox.min.z>.064);
 assert.ok([...panel.geometry.attributes.position.array].every(Number.isFinite));
 // Center the actual stable silhouette points at every tested size and tilt.
 for(const [w,h]of [[390,844],[768,1024],[1440,900],[1920,1080]])for(const yaw of [12,15,18])for(const pitch of [-1.5,0,1.5]){
@@ -32,4 +33,6 @@ const map=bakedChrome({width,height});assert.ok(map.isCanvasTexture);
 for(let i=3;i<input.length;i+=4)assert.equal(output[i],input[i]);
 const values=new Set();for(let i=0;i<output.length;i+=4)if(output[i+3])values.add(output[i]);assert.ok(values.size>20);
 const walls=badgeWalls({width,height},.88,.44);assert.ok(walls.attributes.position.count>0);assert.ok([...walls.attributes.position.array].every(Number.isFinite));
-console.log('PASS: aligned overlap, 13% wider About, unprinted transparent oil-film panel, stable perspective centering across 36 size/tilt cases, alpha-preserving chrome bake and continuous badge walls.');
+const patinaImage={width,height,naturalWidth:width,naturalHeight:height};
+const patina=oilFilmPanel(patinaImage);assert.equal(patina.material.map.image,patinaImage);assert.ok(patina.material.normalMap.isDataTexture);assert.ok(patina.material.transparent);assert.equal(patina.material.opacity,.68);
+console.log('PASS: aligned overlap, 13% wider About, 5.4x thicker translucent textured backing with normals, stable perspective centering across 36 size/tilt cases, alpha-preserving chrome bake and continuous badge walls.');

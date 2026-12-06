@@ -17,6 +17,9 @@ assert.ok(!sections.some(s=>['works-3d','ochre-sample'].includes(s.id)));
 const configs=vm.runInNewContext(previous.slice(previous.indexOf('export const sections = ')+7,previous.indexOf('export const projects'))+';sections');
 for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])if(!(section.id==='contact'&&['x','top'].includes(key)))assert.equal(section[key],old[key]);if(section.id==='works-final'){assert.equal(section.artwork,'motion-silver.webp');assert.ok(!section.animated);}}
 assert.equal(sections.find(s=>s.id==='works').style,'receipt');
+assert.equal(sections.find(s=>s.id==='contact').artwork,'contact-blue.webp');
+assert.equal(sections.find(s=>s.id==='works-index').artwork,'interactive-blue.webp');
+assert.equal(sections.find(s=>s.id==='works-index').style,'source-print');
 const original=JSON.parse(fs.readFileSync(new URL('./original-assets.json',import.meta.url),'utf8'));
 for(const [file,hash]of Object.entries(original))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(root+file)).digest('hex'),hash,file);
 for(const name of ['paper-motion.js','keychain-physics.js','keychain-page.js','animated-paper.js'])assert.equal(fs.readFileSync(root+'dist/'+name,'utf8').replace(/\r\n/g,'\n'),execFileSync('git',['show',baseline+':dist/'+name],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n'));
