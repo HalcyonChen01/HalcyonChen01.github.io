@@ -22,11 +22,22 @@ const rig=new THREE.Group(),pages=buildCalendar(rig,art),about=pages.find(p=>p.i
 assert.equal(pages.length,6);assert.equal(about.layers.length,2);assert.ok(!pages.includes(about.layers[0]));
 const [metal,fiber]=about.layers;assert.ok(metal.mesh.material.metalness>.6);assert.ok(fiber.mesh.material.roughness>.8);
 about.hover=1;for(let i=0;i<90;i++)about.updateLayers(1/60,false,false);
-assert.ok(metal.mesh.position.x>.17);assert.ok(fiber.mesh.position.x<-.17);
+assert.equal(metal.mesh.position.x,0);assert.equal(fiber.mesh.position.x,0);
+assert.ok(metal.hinge.rotation.z>.25);assert.ok(fiber.hinge.rotation.z<-.25);
+// Both top-centre pins remain fixed as the lower edges swing apart.
+for(const layer of about.layers){
+ layer.mesh.updateMatrix();layer.hinge.updateMatrix();
+ const pin=new THREE.Vector3(0,-about.height*.104,0).applyMatrix4(layer.mesh.matrix).applyMatrix4(layer.hinge.matrix);
+ assert.ok(Math.abs(pin.x)<1e-8);assert.ok(Math.abs(pin.y+about.height*.104)<1e-8);assert.ok(layer.mesh.getObjectByName('about-rigid-edge'));
+}
+const rigidVertices=about.layers.map(l=>new Float32Array(l.mesh.geometry.attributes.position.array));
 about.gather();assert.equal(about.split,0);assert.ok(Math.abs(metal.mesh.position.x)<1e-8);assert.ok(Math.abs(fiber.mesh.position.x)<1e-8);
 about.hover=1;about.updateLayers(.5,false,false);about.deform(.6,.1);
 assert.equal(about.split,0);assert.equal(metal.progress,.6);assert.equal(fiber.progress,.6);assert.equal(metal.curl,.1);assert.equal(fiber.curl,.1);
 assert.ok([...metal.mesh.geometry.attributes.position.array,...fiber.mesh.geometry.attributes.position.array].every(Number.isFinite));
+assert.ok(Math.abs(about.mesh.rotation.x+.6*Math.PI*.90+.1*.12)<1e-8);
+for(let i=0;i<2;i++)assert.deepEqual(about.layers[i].mesh.geometry.attributes.position.array,rigidVertices[i]);
+for(const layer of about.layers)for(let i=2;i<layer.mesh.geometry.attributes.position.array.length;i+=3)assert.equal(layer.mesh.geometry.attributes.position.array[i],0);
 about.deform(0);about.updateLayers(.5,false,true);assert.equal(about.split,0);
 assert.equal(hasPaperAt(about,new THREE.Vector2(.5,.5),metal.mesh),false);
 assert.equal(hasPaperAt(about,new THREE.Vector2(.1,.1),fiber.mesh),true);
@@ -34,7 +45,7 @@ rig.updateMatrixWorld(true);const before=metal.mesh.getWorldPosition(new THREE.V
 assert.ok(Math.abs(metal.mesh.getWorldPosition(new THREE.Vector3()).x-before.x-.3)<1e-6);
 // The device illustration is actual raised geometry plus a normal texture.
 assert.ok(componentHeight(.43,.24)>.018);assert.equal(componentHeight(.08,.42),0);
-assert.ok(Math.max(...paper.vertexHeights)>.019);assert.equal(paper.mesh.material.opacity,.75);assert.ok(paper.mesh.material.normalMap.isDataTexture);
+assert.ok(Math.max(...paper.vertexHeights)>.019);assert.equal(paper.mesh.material.opacity,.85);assert.ok(paper.mesh.material.normalMap.isDataTexture);
 assert.ok(paper.mesh.getObjectByName('interactive-paper-thickness'));
 for(const progress of [0,.2,.5,.9,1,0]){
  deformSheet(paper,progress,.15);
@@ -55,4 +66,4 @@ for(let i=0;i<2400;i++)key.update(1/60);
 for(const b of key.physics.bodies)assert.ok(b.position.toArray().every(Number.isFinite));
 for(const {a,b,length}of key.physics.links)assert.ok(Math.abs(a.position.distanceTo(b.position)-length)<.04);
 key.reset();assert.equal(key.dragging,false);
-console.log(`PASS: one About object/two cutout layers, hover spread and gather, shared flip/drag, 75% opaque raised relief with .014 thickness, computed normals, reflective text, ${Math.round(triangles)}-triangle film/bead model and 40-second physics stability.`);
+console.log(`PASS: one About object/two cutout layers, top-pin swing and gather, rigid planar geometry, shared flip/drag, 85% opaque raised relief with .014 thickness, computed normals, reflective text, ${Math.round(triangles)}-triangle film/bead model and 40-second physics stability.`);

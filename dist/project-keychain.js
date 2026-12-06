@@ -3,6 +3,7 @@ import {KeychainPhysics} from './keychain-physics.js';
 import {surfaceGrain} from './surface-materials.js';
 import {createMoonFilm} from './moon-film.js';
 import {bakedChrome,badgeWalls} from './baked-metal.js';
+import {silverBadgeArtwork} from './reference-finishes.js';
 const DOWN=new THREE.Vector3(0,-1,0);
 const chrome=new THREE.MeshStandardMaterial({color:0xe5e5e8,metalness:1,roughness:.13,envMapIntensity:1.55});
 const glass=new THREE.MeshPhysicalMaterial({color:0xe5eceb,roughness:.29,metalness:0,transmission:.52,thickness:.07,ior:1.45,clearcoat:1});
@@ -57,7 +58,7 @@ function labelTexture(lines,color){const c=document.createElement('canvas');
   return t;
 }
 function textModel(texture) {
-  const group=new THREE.Group(),width=.88,height=width*texture.image.height/texture.image.width,depth=.026;
+  const group=new THREE.Group(),height=.88,width=height*texture.image.width/texture.image.height,depth=.026;
   const geometry=new THREE.PlaneGeometry(width,height);
   const front=new THREE.MeshBasicMaterial({map:texture,toneMapped:false,alphaTest:.08,side:THREE.FrontSide});
   const back=new THREE.MeshBasicMaterial({map:texture,color:0x66717e,toneMapped:false,alphaTest:.08,side:THREE.BackSide});
@@ -69,7 +70,7 @@ function textModel(texture) {
 }
 export async function mountProjectKeychain(rig){
   const moonImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/moon-film.png',import.meta.url).href);
-  const badgeImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/ar-chrome.png',import.meta.url).href);
+  const badgeImage=silverBadgeArtwork(await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/ar-silver-reference.webp',import.meta.url).href));
   const letteringTexture=new THREE.Texture(badgeImage);letteringTexture.needsUpdate=true;
   letteringTexture.colorSpace = THREE.SRGBColorSpace;
   letteringTexture.anisotropy = 4;
@@ -83,10 +84,11 @@ export async function mountProjectKeychain(rig){
   root.name='project-keychain';
   root.position.set(.90,1.62,.65);
   rig.add(root);
-  const points=starShape(.27).getPoints(10).map(p=>new THREE.Vector3(p.x,p.y,0));
+  const points=starShape(.185).getPoints(10).map(p=>new THREE.Vector3(p.x,p.y,0));
   points.push(points[0].clone());
   const curve=new THREE.CatmullRomCurve3(points,false,'centripetal',.1);
-  mesh(root,new THREE.TubeGeometry(curve,100,.028,10,false),chrome,0,-.23,0);
+  mesh(root,new THREE.TubeGeometry(curve,100,.020,10,false),chrome,0,-.145,0);
+  const connector=ring(root,.055,0,-.415,.015);connector.scale.y=1.55;
   const clasp=ring(root,.075,0,-.51,.02);
   clasp.rotation.z=.35;
   const physics=new KeychainPhysics(),anchor=physics.add(new THREE.Vector3(0,-.52,.02),.04,0);
@@ -111,7 +113,7 @@ export async function mountProjectKeychain(rig){
   const camera=pendant(createMoonFilm(moonImage,chrome),-.38,-1.00,.10,.29,leftAnchor);
   const lettering=new THREE.Group();
   lettering.add(textModel(letteringTexture));
-  lettering.children[0].rotation.z=-Math.PI/2+.14;
+  lettering.children[0].rotation.z=.14;
   lettering.traverse(part=>{if(part.isMesh)part.userData.alphaMask=letteringAlpha;});
   pendant(lettering,.02,-1.36,.22,.29);
   const tag=new THREE.Group();

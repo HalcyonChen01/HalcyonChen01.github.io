@@ -15,7 +15,7 @@ assert.equal(sections.length,6);
 assert.deepEqual(sections.map(s=>s.id),['about','works-index','works-final','contact','works','archive']);
 assert.ok(!sections.some(s=>['works-3d','ochre-sample'].includes(s.id)));
 const configs=vm.runInNewContext(previous.slice(previous.indexOf('export const sections = ')+7,previous.indexOf('export const projects'))+';sections');
-for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])if(!(section.id==='contact'&&['x','top'].includes(key)))assert.equal(section[key],old[key]);if(section.id==='works-final')assert.deepEqual(JSON.parse(JSON.stringify(section)),JSON.parse(JSON.stringify(old)));}
+for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])if(!(section.id==='contact'&&['x','top'].includes(key)))assert.equal(section[key],old[key]);if(section.id==='works-final'){assert.equal(section.artwork,'motion-silver.webp');assert.ok(!section.animated);}}
 assert.equal(sections.find(s=>s.id==='works').style,'receipt');
 const original=JSON.parse(fs.readFileSync(new URL('./original-assets.json',import.meta.url),'utf8'));
 for(const [file,hash]of Object.entries(original))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(root+file)).digest('hex'),hash,file);
@@ -36,7 +36,7 @@ globalThis.document={createElement:()=>{
 for(const id of ['about','works','works-index','contact']){
  const material=paperMaterial({id},new THREE.Texture());assert.equal(material.depthWrite,true);assert.ok(material.isMeshPhysicalMaterial);
  if(id==='works')assert.equal(material.metalness,.72);
- if(id==='works-index'){assert.equal(material.opacity,.75);assert.equal(material.transmission,0);}
+ if(id==='works-index'){assert.equal(material.opacity,.85);assert.equal(material.transmission,0);}
 }
 const receiptMaterial=paperMaterial({id:'works',style:'receipt'},new THREE.Texture());assert.equal(receiptMaterial.metalness,0);assert.ok(receiptMaterial.roughness>.8);
 const {buildCalendar}=await import(base+'calendar-pages.js');
