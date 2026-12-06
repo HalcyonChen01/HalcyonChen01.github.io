@@ -70,7 +70,7 @@ function textModel(texture) {
 }
 export async function mountProjectKeychain(rig){
   const moonImage=await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/moon-film.png',import.meta.url).href);
-  const badgeImage=silverBadgeArtwork(await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/ar-silver-reference.webp',import.meta.url).href));
+  const badgeImage=silverBadgeArtwork(await new THREE.ImageLoader().loadAsync(new URL('./assets/keychain/ar-silver-tall.webp',import.meta.url).href));
   const letteringTexture=new THREE.Texture(badgeImage);letteringTexture.needsUpdate=true;
   letteringTexture.colorSpace = THREE.SRGBColorSpace;
   letteringTexture.anisotropy = 4;
@@ -82,7 +82,7 @@ export async function mountProjectKeychain(rig){
   const letteringAlpha = alphaContext.getImageData(0,0,alphaCanvas.width,alphaCanvas.height);
   const root=new THREE.Group();
   root.name='project-keychain';
-  root.position.set(.90,1.62,.65);
+  root.position.set(1.03,1.62,.65);
   rig.add(root);
   const points=starShape(.185).getPoints(10).map(p=>new THREE.Vector3(p.x,p.y,0));
   points.push(points[0].clone());

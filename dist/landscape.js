@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export async function mountLandscape(scene,renderer) {
- const photo=await new THREE.TextureLoader().loadAsync(new URL('./assets/environment/cloud-meadow.webp',import.meta.url).href);
+ const photo=await new THREE.TextureLoader().loadAsync(new URL('./assets/environment/quiet-meadow.png',import.meta.url).href);
  photo.colorSpace=THREE.SRGBColorSpace;
  photo.mapping=THREE.EquirectangularReflectionMapping;
  const pmrem=new THREE.PMREMGenerator(renderer);
@@ -19,11 +19,11 @@ export async function mountLandscape(scene,renderer) {
  photo.dispose();sky.traverse(o=>{if(o.isMesh)o.geometry.dispose();});cloud.dispose();pmrem.dispose();
 
  const group=new THREE.Group();group.name='landscape-objects';scene.add(group);
- const mirror=new THREE.MeshPhysicalMaterial({color:0xe5eaee,metalness:1,roughness:.075,envMapIntensity:1.35,clearcoat:.65});
- const glass=color=>new THREE.MeshPhysicalMaterial({color,roughness:.075,metalness:.08,transmission:.22,thickness:.3,ior:1.46,clearcoat:1,transparent:true,opacity:.66,envMapIntensity:1.3});
+ const mirror=new THREE.MeshPhysicalMaterial({color:0xe5eaee,metalness:1,roughness:.19,envMapIntensity:.80,clearcoat:.25});
+ const glass=color=>new THREE.MeshPhysicalMaterial({color,roughness:.20,metalness:.02,transmission:.32,thickness:.3,ior:1.46,clearcoat:1,transparent:true,opacity:.46,envMapIntensity:.68});
  const materials=[mirror,glass(0xaec3ad),glass(0xc19152),glass(0x92b3d9),glass(0xa85d66)];
  // Outside the paper silhouette; these never enter the interaction hit list.
- const placements=[[-2.35,.95,0,.20,0],[-2.12,-.60,.7,.10,3],[-2.58,-1.65,-.15,.30,1],[2.64,1.28,-.7,.15,2],[2.67,.05,.35,.22,0],[2.33,-1.40,.5,.12,4],[.20,-2.00,.05,.16,3]];
+ const placements=[[-2.35,.84,-.4,.12,0],[-2.48,-.50,-.8,.075,3],[-2.78,-1.27,-.4,.15,1],[2.75,1.10,-1.2,.10,2],[2.67,.05,-.3,.14,0],[2.53,-1.15,-.2,.075,4],[.20,-2.07,-.35,.10,3]];
  const geometry=new THREE.SphereGeometry(1,32,24);
  const ornaments=placements.map(([x,y,z,r,m],i)=>{
   const sphere=new THREE.Mesh(geometry,materials[m]);sphere.name=`floating-sphere-${i+1}`;

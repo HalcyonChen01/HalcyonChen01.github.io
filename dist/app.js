@@ -7,6 +7,7 @@ import {mountProjectKeychain} from './project-keychain.js';
 import {createKeychainPage, syncKeychainVisibility} from './keychain-page.js';
 import {updateAnimatedPaper} from './animated-paper.js';
 import {centerCalendar} from './calendar-layout.js';
+import {createPortfolioReader} from './portfolio-reader.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -26,6 +27,16 @@ const panels = {
  archive: collection('Archive', archive),
 };
 
+const reader=createPortfolioReader({dialog,host:$('#panel-body'),panels,projects,archive,onContact:()=>openPanel('contact')});
+const captionTitle=$('#scene-title'),captionField=$('#scene-field');
+const captions={about:['About Me','Interdisciplinary designer'],works:['Projects','A selection of work'],'works-index':['Interactive Experience','Real-time worlds & spatial interaction'],'works-final':['3D / Motion','Characters, images & moving worlds'],contact:['Contact','Let’s make something together'],archive:['Archive','Past explorations'],'project-keychain':['Augmented Reality','Spatial experiences & digital objects']};
+let captionId=null;
+function updateCaption(page){
+ const id=page?.id??null;if(id===captionId)return;captionId=id;
+ const [title,field]=captions[id]??['Personal archive.','3D · Motion · Interactive experiences'];
+ captionTitle.textContent=title;captionField.textContent=field;
+}
+
 let renderer, calendarRig, calendarScene, calendarCamera, starGarland, projectKeychain;
 let keychainPage,landscape,archivePlaque;
 let pages = [], selected = 'project-keychain', tween = null, drag = null, hovered = null;
@@ -38,10 +49,10 @@ function collection(title, items) {
  ).join('')}</div>`;
 }
 
-function openPanel(name) {
+function openPanel(name,category='all') {
  selected=name;
- $('#panel-body').innerHTML = panels[name];
- dialog.showModal();
+ if(name==='works'||name==='archive')reader.collection(name,category);
+ else reader.info(name);
  const copy = $('.copy-email');
  if(copy)copy.onclick = async () => {
   try {
@@ -54,7 +65,9 @@ function openPanel(name) {
 }
 
 function openPaper(page) {
- if(page===keychainPage){openPanel('works');return;}
+ if(page===keychainPage){openPanel('works','ar');selected=page.id;return;}
+ if(page.id==='works-index'){openPanel('works','interactive');selected=page.id;return;}
+ if(page.id==='works-final'){openPanel('works','motion');selected=page.id;return;}
  if(panels[page.id]){
   openPanel(page.id);
   return;
@@ -150,6 +163,7 @@ async function boot(){try{
  pages.splice(pages.findIndex(page=>page.id==='works-index'),0,keychainPage);
  syncKeychainVisibility(keychainPage);
  ready=true;
+ document.querySelector('.frame').classList.add('scene-ready');
  $('#loading').remove();
  resize();
  const canvas=renderer.domElement;
@@ -161,7 +175,7 @@ async function boot(){try{
  canvas.addEventListener('pointercancel',cancel);
  canvas.addEventListener('lostpointercapture',cancel);
  canvas.addEventListener('pointerleave',()=>{
-  hovered=null;
+  hovered=null;updateCaption(null);
   if(!drag){
    targetYaw=defaultYaw;
    targetPitch=0;
@@ -240,7 +254,7 @@ function reset() {
  targetYaw=defaultYaw;
  targetPitch=0;
  renderer.domElement.style.cursor='';
- selected='project-keychain';
+ selected='project-keychain';updateCaption(null);
 }
 
 function setPointerRay(event) {
@@ -312,6 +326,7 @@ function move(event) {
  if(!drag){
   if(tween || event.pointerType!=='mouse' || event.buttons!==0)return;
   hovered=hit(event)?.p;
+  updateCaption(hovered);
   targetYaw=defaultYaw+pointer.x*yawParallax;
   targetPitch=-pointer.y*pitchParallax;
   canvas.style.cursor=hovered?'grab':'';

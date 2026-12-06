@@ -90,9 +90,9 @@ export function paperMaterial(config,sourceMap) {
  if(config.id==='archive')Object.assign(profile,{roughness:.56,metalness:.17,clearcoat:.38,clearcoatRoughness:.45,transparent:true,opacity:.94,transmission:.04,thickness:.018,ior:1.36,bumpScale:.0008});
  if(config.id==='contact')Object.assign(profile,{roughness:.86,transparent:true,opacity:.89,bumpScale:.0015});
  if(config.id==='works')Object.assign(profile,config.style==='receipt'?{roughness:.91,metalness:0,clearcoat:0,bumpMap:grain,bumpScale:.0025}:{roughness:.32,metalness:.72,clearcoat:.3,bumpMap:surfaceGrain('brushed'),bumpScale:.002});
- if(config.id==='works-index')Object.assign(profile,{roughness:.77,metalness:.03,envMapIntensity:.24,clearcoat:.08,clearcoatRoughness:.45,transparent:true,opacity:.85,transmission:0,thickness:.014,ior:1.45,bumpScale:.001});
+ if(config.id==='works-index')Object.assign(profile,{color:0xf0f1ee,roughness:.82,metalness:.01,envMapIntensity:.18,clearcoat:.08,clearcoatRoughness:.45,transparent:true,opacity:.85,transmission:0,thickness:.014,ior:1.45,bumpScale:.001});
  if(config.id==='works-final')Object.assign(profile,{roughness:.61,metalness:.12,clearcoat:.14});
- if(config.style==='source-metal')Object.assign(profile,{metalness:.76,roughness:.35,clearcoat:.5,bumpMap:sourceMap,bumpScale:.0015});
+ if(config.style==='source-metal')Object.assign(profile,{metalness:.70,roughness:.68,envMapIntensity:.42,clearcoat:.12,bumpMap:sourceMap,bumpScale:.0015});
  if(config.style==='source-paper')Object.assign(profile,{metalness:.06,roughness:.86,transparent:false,opacity:1,bumpScale:.0015});
  return new THREE.MeshPhysicalMaterial({map,side:THREE.FrontSide,shadowSide:THREE.DoubleSide,alphaTest:config.cutout?.45:0,depthWrite:true,...profile});
 }
