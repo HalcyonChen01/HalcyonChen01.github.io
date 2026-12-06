@@ -222,6 +222,7 @@ function restoreSheet(p) {
  (p.mesh.userData.faceMaterial??p.mesh.material)?.emissive?.setRGB(0,0,0);
  p.corner=1;
  p.rigid?.reset();
+ p.gather?.();
  deformPage(p,0);
 }
 
@@ -252,9 +253,9 @@ function hit(event) {
  let closest=null;
  const visible=pages.filter(page=>page!==keychainPage && page.mesh.visible && page!==tween?.p);
  for(const contact of raycaster.intersectObjects(visible.map(page=>page.mesh),true)){
-  const page=visible.find(page=>page.mesh===contact.object || page.mesh===contact.object.parent);
+  const page=visible.find(page=>page.mesh===contact.object || page.mesh===contact.object.parent || contact.object.userData.pageId===page.id);
   const uv=page?.hitUv? page.hitUv(contact.point):contact.uv;
-  if(page && uv && hasPaperAt(page,uv)){
+  if(page && uv && hasPaperAt(page,uv,contact.object)){
    closest={p:page,corner:uv.x<.5?-1:1,distance:contact.distance};break;
   }
  }
@@ -268,6 +269,7 @@ function down(event) {
  if(!contact)return;
  if(contact.p===keychainPage)projectKeychain.start(event,raycaster,calendarCamera);
  contact.p.rigid?.start(event,raycaster,calendarCamera);
+ contact.p.gather?.();
  hovered=null;
  drag={
   pointerId:event.pointerId,x:event.clientX,y:event.clientY,dy:0,
@@ -445,6 +447,7 @@ function tick(now) {
  for(const p of pages){
   if(!p.deform && p.progress===0 && p.hover===0 && tween?.p!==p && drag?.page!==p)paperWind(p,now,reducedMotion.matches);
  }
+ for(const p of pages)if(p.mesh.visible)p.updateLayers?.(dt,drag?.page===p||tween?.p===p||dialog.open,reducedMotion.matches);
  landscape.update(now,dt,pointer,reducedMotion.matches,!!drag||!!tween||dialog.open);
  renderer.render(calendarScene,calendarCamera);
 }

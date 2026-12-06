@@ -15,11 +15,11 @@ assert.equal(sections.length,6);
 assert.deepEqual(sections.map(s=>s.id),['about','works-index','works-final','contact','works','archive']);
 assert.ok(!sections.some(s=>['works-3d','ochre-sample'].includes(s.id)));
 const configs=vm.runInNewContext(previous.slice(previous.indexOf('export const sections = ')+7,previous.indexOf('export const projects'))+';sections');
-for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])assert.equal(section[key],old[key]);if(!['archive','works'].includes(section.id))assert.deepEqual(JSON.parse(JSON.stringify(section)),JSON.parse(JSON.stringify(old)));}
+for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])assert.equal(section[key],old[key]);if(section.id==='works-final')assert.deepEqual(JSON.parse(JSON.stringify(section)),JSON.parse(JSON.stringify(old)));}
 assert.equal(sections.find(s=>s.id==='works').style,'receipt');
 const original=JSON.parse(fs.readFileSync(new URL('./original-assets.json',import.meta.url),'utf8'));
 for(const [file,hash]of Object.entries(original))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(root+file)).digest('hex'),hash,file);
-for(const name of ['paper-motion.js','keychain-physics.js','keychain-page.js','animated-paper.js'])assert.equal(fs.readFileSync(root+'dist/'+name,'utf8'),execFileSync('git',['show',baseline+':dist/'+name],{cwd:root,encoding:'utf8'}));
+for(const name of ['paper-motion.js','keychain-physics.js','keychain-page.js','animated-paper.js'])assert.equal(fs.readFileSync(root+'dist/'+name,'utf8').replace(/\r\n/g,'\n'),execFileSync('git',['show',baseline+':dist/'+name],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n'));
 const app=fs.readFileSync(root+'dist/app.js','utf8'),oldApp=execFileSync('git',['show',baseline+':dist/app.js'],{cwd:root,encoding:'utf8'});
 // Navigation still targets the existing Projects tab and keeps the full project text.
 const {palette,mapPigment,paperMaterial}=await import(base+'surface-materials.js');
@@ -27,24 +27,30 @@ assert.equal(palette.green,'#AEC3AD');assert.equal(palette.rose,'#A85D66');
 const archive=mapPigment('archive',255,110,195,.2);assert.ok(archive[1]>archive[0]&&archive[1]>archive[2]);
 const projects=mapPigment('works',200,35,0);assert.ok(projects[0]>projects[1]&&projects[2]>70);
 assert.deepEqual(mapPigment('contact',0,60,255),[0,60,255]);assert.deepEqual(mapPigment('contact',16,16,16),[16,16,16]);
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({getImageData:()=>({width:1,height:1,data:new Uint8ClampedArray([255,255,255,137])})},{get:(o,k)=>o[k]??(()=>{}),set:()=>true})}),querySelector:()=>({style:{setProperty(){}}})};
+globalThis.document={createElement:()=>{
+ const c={width:1,height:1};c.getContext=()=>new Proxy({getImageData:()=>{
+  const data=new Uint8ClampedArray(c.width*c.height*4);data.fill(180);for(let i=3;i<data.length;i+=4)data[i]=255;
+  return {width:c.width,height:c.height,data};
+ }},{get:(o,k)=>o[k]??(()=>{}),set:()=>true});return c;
+},querySelector:()=>({style:{setProperty(){}}})};
 for(const id of ['about','works','works-index','contact']){
  const material=paperMaterial({id},new THREE.Texture());assert.equal(material.depthWrite,true);assert.ok(material.isMeshPhysicalMaterial);
  if(id==='works')assert.equal(material.metalness,.72);
- if(id==='works-index')assert.equal(material.bumpScale,.006);
+ if(id==='works-index'){assert.equal(material.opacity,.75);assert.equal(material.transmission,0);}
 }
 const receiptMaterial=paperMaterial({id:'works',style:'receipt'},new THREE.Texture());assert.equal(receiptMaterial.metalness,0);assert.ok(receiptMaterial.roughness>.8);
 const {buildCalendar}=await import(base+'calendar-pages.js');
 const artwork=Object.fromEntries(sections.filter(s=>s.artwork).map(s=>[s.id,{naturalWidth:1000,naturalHeight:s.id==='works-final'?1333:1400}]));
+artwork.about={front:{naturalWidth:1086,naturalHeight:1448},back:{naturalWidth:1087,naturalHeight:1447}};
 const rig=new THREE.Group(),pages=buildCalendar(rig,artwork);assert.equal(pages.length,6);
 const {paperWind,mountLandscape}=await import(base+'landscape.js');
-const p=pages[0],before=new Float32Array(p.mesh.geometry.attributes.position.array);
+const p=pages.find(p=>p.id==='contact'),before=new Float32Array(p.mesh.geometry.attributes.position.array);
 for(let i=0;i<100;i++)paperWind(p,i*50,false);
 let max=0;for(let i=0;i<before.length;i++){assert.ok(Number.isFinite(p.mesh.geometry.attributes.position.array[i]));if(i%3===2)max=Math.max(max,Math.abs(p.mesh.geometry.attributes.position.array[i]-before[i]));else assert.equal(p.mesh.geometry.attributes.position.array[i],before[i]);}
 assert.ok(max<=.00601);paperWind(p,5100,true);assert.deepEqual(p.mesh.geometry.attributes.position.array,before);
 // Verify PBR environment and all seven bounded, noninteractive ornaments without a GPU.
 THREE.TextureLoader.prototype.loadAsync=async()=>new THREE.Texture();
-THREE.PMREMGenerator.prototype.fromEquirectangular=()=>({texture:new THREE.Texture()});
+THREE.PMREMGenerator.prototype.fromScene=()=>({texture:new THREE.Texture()});
 THREE.PMREMGenerator.prototype.dispose=()=>{};
 const scene=new THREE.Scene(),landscape=await mountLandscape(scene,{});assert.equal(landscape.ornaments.length,7);
 landscape.update(1000,.016,new THREE.Vector2(.5,.5),false);

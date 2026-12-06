@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {surfaceGrain} from './surface-materials.js';
+import {reliefTexture} from './material-relief.js';
 
 const clamp=THREE.MathUtils.clamp;
 
@@ -139,7 +140,8 @@ export function createArchivePlaque(rig,config,artwork) {
  const material=new THREE.MeshPhysicalMaterial({color:0xe5eaec,roughness:.34,metalness:0,transmission:.84,thickness:depth,ior:1.46,clearcoat:.9,clearcoatRoughness:.15,transparent:true,opacity:.92,depthWrite:true,envMapIntensity:1.2,bumpMap:surfaceGrain(),bumpScale:.0002});
  const edge=new THREE.MeshPhysicalMaterial({color:0xf1f4f5,roughness:.13,transmission:.72,thickness:depth,ior:1.46,clearcoat:1,transparent:true,opacity:.78});
  const mesh=new THREE.Mesh(geometry,[material,edge]);mesh.name='archive';mesh.position.set(config.x,config.top,config.depth);mesh.rotation.z=config.angle??0;mesh.receiveShadow=true;rig.add(mesh);
- const ink=new THREE.MeshStandardMaterial({color:0xd9dfe4,map:silverInk(artwork),metalness:.82,roughness:.29,transparent:true,alphaTest:.06,depthWrite:false,side:THREE.DoubleSide,bumpMap:surfaceGrain(),bumpScale:.0004});
+ const inkMap=silverInk(artwork);
+ const ink=new THREE.MeshPhysicalMaterial({color:0xc9d0d7,map:inkMap,metalness:1,roughness:.13,envMapIntensity:2,clearcoat:.9,clearcoatRoughness:.12,normalMap:reliefTexture(inkMap.image,{alpha:true,strength:7}).normalMap,normalScale:new THREE.Vector2(.65,.65),transparent:true,alphaTest:.06,depthWrite:false,side:THREE.DoubleSide});
  const label=new THREE.Mesh(new THREE.PlaneGeometry(width,height),ink);label.name='archive-silver-print';label.position.set(0,-height/2,depth/2+.0035);mesh.add(label);
  // ExtrudeGeometry generates its own UVs. Ray selection uses the original
  // silhouette in plaque-local coordinates rather than those construction UVs.

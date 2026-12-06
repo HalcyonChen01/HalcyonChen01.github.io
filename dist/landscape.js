@@ -5,11 +5,18 @@ export async function mountLandscape(scene,renderer) {
  photo.colorSpace=THREE.SRGBColorSpace;
  photo.mapping=THREE.EquirectangularReflectionMapping;
  const pmrem=new THREE.PMREMGenerator(renderer);
- const environment=pmrem.fromEquirectangular(photo);
+ // Broad bright cloud reflections keep silver readable against the blue sky.
+ // These are environment-only light fields, never extra scene decorations.
+ const sky=new THREE.Scene();sky.background=photo;sky.backgroundIntensity=.55;
+ const cloud=new THREE.MeshBasicMaterial({color:new THREE.Color(2.8,2.9,3.0),toneMapped:false,side:THREE.DoubleSide});
+ for(const [x,y,z,w,h]of [[.3,1,7,5,5],[-3,4,6,5,3],[5,2,3,3,4],[0,6,-3,5,2]]){
+  const light=new THREE.Mesh(new THREE.PlaneGeometry(w,h),cloud);light.position.set(x,y,z);light.lookAt(0,0,0);sky.add(light);
+ }
+ const environment=pmrem.fromScene(sky,.10);
  scene.environment=environment.texture;
- scene.environmentIntensity=.85;
+ scene.environmentIntensity=.70;
  scene.environmentRotation.y=.45;
- photo.dispose();pmrem.dispose();
+ photo.dispose();sky.traverse(o=>{if(o.isMesh)o.geometry.dispose();});cloud.dispose();pmrem.dispose();
 
  const group=new THREE.Group();group.name='landscape-objects';scene.add(group);
  const mirror=new THREE.MeshPhysicalMaterial({color:0xe5eaee,metalness:1,roughness:.075,envMapIntensity:1.35,clearcoat:.65});
@@ -58,4 +65,5 @@ export function paperWind(sheet,now,reduce) {
  positions.needsUpdate=true;
  sheet.mesh.geometry.computeVertexNormals();
  sheet.mesh.geometry.computeBoundingSphere();
+ sheet.syncThickness?.();
 }
