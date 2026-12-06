@@ -11,26 +11,35 @@ function rounded(w,h,r) {
 function modelMesh(parent,geometry,material,x=0,y=0,z=0){
  const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
-function photoMap(image,box) {
- const canvas=document.createElement('canvas');canvas.width=image.naturalWidth||image.width;canvas.height=image.naturalHeight||image.height;
- const context=canvas.getContext('2d');context.filter='saturate(1.38) contrast(1.06)';context.drawImage(image,0,0);
- const [x,y,w,h]=box,map=new THREE.CanvasTexture(canvas);
+// Flatten the photographed film faces into UV textures while retaining the
+// supplied grain, moon imagery and printed lettering. The hidden region of the
+// rear film is filled from a visible blue resin patch, never from the front card.
+const frontCorners=[[176,251],[779,279],[712,902],[96,839]];
+const backCorners=[[338,619],[994,502],[1095,1097],[421,1154]];
+function filmReferenceTexture(image,isBack) {
  const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
- map.repeat.set(w/iw,h/ih);map.offset.set(x/iw,1-(y+h)/ih);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true;return map;
-}
-function filmFrameTexture(){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');
- const gradient=ctx.createLinearGradient(0,0,512,512);
- if(gradient?.addColorStop){for(const [p,c]of [[0,'#66d8ef'],[.18,'#2a71af'],[.43,'#8261a4'],[.69,'#af568c'],[.88,'#d5a14f'],[1,'#6fd9e6']])gradient.addColorStop(p,c);ctx.fillStyle=gradient;}
- else ctx.fillStyle='#8261a4';
- ctx.fillRect(0,0,512,512);const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;return map;
-}
-function filmText(back=false){
- const c=document.createElement('canvas');c.width=c.height=768;const ctx=c.getContext('2d');
- ctx.fillStyle=back?'#e2cd98':'#25292d';ctx.textAlign='left';ctx.font='24px monospace';
- if(back){ctx.fillText('19A     20     20A',45,735);}
- else{ctx.fillText('PROJECT ARCHIVE',48,68);ctx.fillText('MOON SERIES',48,99);ctx.font='21px monospace';ctx.fillText('000327',510,120);ctx.save();ctx.translate(721,280);ctx.rotate(Math.PI/2);ctx.fillText('MOON-01',0,0);ctx.restore();}
- const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return map;
+ const source=document.createElement('canvas');source.width=iw;source.height=ih;
+ const sourceContext=source.getContext('2d',{willReadFrequently:true});sourceContext.drawImage(image,0,0);
+ const original=sourceContext.getImageData(0,0,iw,ih).data;
+ const c=document.createElement('canvas');c.width=c.height=640;
+ const ctx=c.getContext('2d'),pixels=ctx.getImageData(0,0,640,640),points=isBack?backCorners:frontCorners;
+ const covered=(x,y)=>{
+  let inside=false;
+  for(let i=0,j=frontCorners.length-1;i<frontCorners.length;j=i++){
+   const a=frontCorners[i],b=frontCorners[j];
+   if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+  }
+  return inside;
+ };
+ for(let y=0;y<640;y++)for(let x=0;x<640;x++){
+  const u=x/639,v=y/639;
+  let sx=(1-u)*(1-v)*points[0][0]+u*(1-v)*points[1][0]+u*v*points[2][0]+(1-u)*v*points[3][0];
+  let sy=(1-u)*(1-v)*points[0][1]+u*(1-v)*points[1][1]+u*v*points[2][1]+(1-u)*v*points[3][1];
+  if(isBack&&covered(sx,sy)){sx=940+(x*13%55);sy=760+(y*7%85);}
+  const a=(Math.min(ih-1,Math.max(0,Math.round(sy/1280*ih)))*iw+Math.min(iw-1,Math.max(0,Math.round(sx/1280*iw))))*4,b=(y*640+x)*4;
+  pixels.data[b]=original[a];pixels.data[b+1]=original[a+1];pixels.data[b+2]=original[a+2];pixels.data[b+3]=255;
+ }
+ ctx.putImageData(pixels,0,0);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;return map;
 }
 export function createMoonFilm(image,chrome) {
  const group=new THREE.Group();group.name='double-moon-film';
@@ -46,17 +55,12 @@ export function createMoonFilm(image,chrome) {
    }
   }else{const hole=new THREE.Path();hole.absarc(w*.355,w*.355,.023,0,Math.PI*2,false);shape.holes.push(hole);}
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:.014,bevelEnabled:true,bevelSize:.006,bevelThickness:.004,bevelSegments:3,curveSegments:12});geometry.translate(0,0,-.007);
-  const mat=new THREE.MeshPhysicalMaterial({color:isBack?0xada0b4:0xe0dacb,metalness:isBack?.32:.16,roughness:.29,clearcoat:1,clearcoatRoughness:.12,iridescence:isBack?.65:.08,transmission:isBack?.12:.04,thickness:.014});
-  if(isBack){
-   const uv=geometry.attributes.uv,p=geometry.attributes.position;
-   for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/w+.5);
-   uv.needsUpdate=true;
-  }
-  modelMesh(layer,geometry,isBack?[new THREE.MeshBasicMaterial({map:filmFrameTexture(),toneMapped:false}),mat]:mat);
-  const map=photoMap(image,isBack?[585,638,355,305]:[226,430,385,345]);
-  const photo=new THREE.MeshBasicMaterial({map,toneMapped:false});
-  modelMesh(layer,new THREE.PlaneGeometry(w*.74,w*.67),photo,0,-.015,.012);
-  modelMesh(layer,new THREE.PlaneGeometry(w*.98,w*.98),new THREE.MeshStandardMaterial({map:filmText(isBack),transparent:true,alphaTest:.03,depthWrite:false,roughness:.5}),0,0,.016);
+  const mat=new THREE.MeshPhysicalMaterial({color:isBack?0x2366a4:0xe0dacb,metalness:isBack?.32:.16,roughness:.29,clearcoat:1,clearcoatRoughness:.12,iridescence:isBack?.25:.08,transmission:isBack?.12:.04,thickness:.014});
+  const uv=geometry.attributes.uv,p=geometry.attributes.position;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/w+.5);
+  uv.needsUpdate=true;
+  const map=filmReferenceTexture(image,isBack);
+  modelMesh(layer,geometry,[new THREE.MeshBasicMaterial({map,toneMapped:false}),mat]);
   if(!isBack)modelMesh(layer,new THREE.TorusGeometry(.025,.005,8,32),chrome,w*.355,w*.355,.012);
  }
  return group;

@@ -55,7 +55,7 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
  }
  function info(name) {
   const captions={about:'THE DESIGNER',contact:'LET’S TALK'};
-  host.innerHTML=`<section class="reader-info"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>${captions[name]}</span></div><div class="info-layout"><div class="info-copy">${panels[name]}</div><figure class="info-art"><img src="./assets/paper/${name==='about'?'about-metal.png':'contact-silver.webp'}" alt="${name==='about'?'About Me':'Contact'} artwork"></figure></div></section>`;
+  host.innerHTML=`<section class="reader-info"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>${captions[name]}</span></div><div class="info-layout"><div class="info-copy">${panels[name]}</div><figure class="info-art"><img src="./assets/paper/${name==='about'?'about-metal.png':'contact-blue.webp'}" alt="${name==='about'?'About Me':'Contact'} artwork"></figure></div></section>`;
   const heading=host.querySelector('h2');heading.id='reader-title';heading.tabIndex=-1;
   show();
  }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {reliefTexture} from './material-relief.js';
 
 export const layout=Object.freeze({
  aboutScaleX:1.13,aboutX:-.82,contactX:-.82,contactTop:.31,
@@ -28,13 +29,13 @@ export function centerCalendar(rig,camera) {
  return new THREE.Vector2(cx,cy);
 }
 
-export function oilFilmPanel() {
+export function oilFilmPanel(artwork=null) {
  const width=layout.panelRight-layout.panelLeft,height=layout.panelTop-layout.panelBottom;
- const geometry=new THREE.BoxGeometry(width,height,.012,36,36,1),positions=geometry.attributes.position;
+ const depth=.065,geometry=new THREE.BoxGeometry(width,height,depth,36,36,1),positions=geometry.attributes.position;
  for(let i=0;i<positions.count;i++){
   const x=positions.getX(i),y=positions.getY(i);
-  const rim=Math.max(0,(Math.max(Math.abs(x)/(width/2),Math.abs(y)/(height/2))-.84)/.16);
-  positions.setZ(i,positions.getZ(i)+.007*Math.sin(x*3.4+y*.7)*Math.sin(y*2.2)+.003*Math.sin(x*8-y*3)+.027*rim*rim*Math.sin(x*4-y*3));
+  // A thick, nearly flat substrate with restrained surface unevenness.
+  positions.setZ(i,positions.getZ(i)+.0015*Math.sin(x*3.4+y*.7)*Math.sin(y*2.2));
  }
  geometry.computeVertexNormals();
  const size=128,pixels=new Uint8Array(size*size*4);
@@ -43,7 +44,10 @@ export function oilFilmPanel() {
   pixels[i]=pixels[i+1]=pixels[i+2]=v;pixels[i+3]=255;
  }
  const thicknessMap=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);thicknessMap.needsUpdate=true;thicknessMap.minFilter=thicknessMap.magFilter=THREE.LinearFilter;
- const material=new THREE.MeshPhysicalMaterial({color:0xeaf6fa,metalness:.08,roughness:.09,transparent:true,opacity:.48,transmission:.90,thickness:.012,ior:1.38,iridescence:1,iridescenceIOR:1.8,iridescenceThicknessRange:[100,600],iridescenceThicknessMap:thicknessMap,clearcoat:.8,clearcoatRoughness:.15,envMapIntensity:1.1,depthWrite:false});
+ const map=artwork?new THREE.Texture(artwork):null;
+ if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true;}
+ const normalMap=artwork?reliefTexture(artwork,{size:512,strength:5}).normalMap:null;
+ const material=new THREE.MeshPhysicalMaterial({map,normalMap,normalScale:new THREE.Vector2(.24,.24),color:0xd9e5eb,metalness:.16,roughness:.36,transparent:true,opacity:.68,transmission:.46,thickness:depth,ior:1.44,iridescence:.35,iridescenceIOR:1.5,iridescenceThicknessRange:[100,430],iridescenceThicknessMap:thicknessMap,clearcoat:.38,clearcoatRoughness:.28,envMapIntensity:.72,depthWrite:false});
  const panel=new THREE.Mesh(geometry,material);panel.name='calendar-backing-board';panel.position.set((layout.panelLeft+layout.panelRight)/2,(layout.panelTop+layout.panelBottom)/2,-.100);
  panel.castShadow=false;panel.receiveShadow=false;return panel;
 }
