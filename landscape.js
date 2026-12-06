@@ -32,7 +32,7 @@ export async function mountLandscape(scene,renderer) {
  // Environment-preview balls retain visible sky/land detail instead of tinted glass.
  const materials=[mirror,...probeTextures.map(map=>new THREE.MeshPhysicalMaterial({map,color:0xf4f7fa,roughness:.13,metalness:.08,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.52}))];
  // Outside the paper silhouette; these never enter the interaction hit list.
- const placements=[[-2.35,.84,-.4,.12,0],[-2.48,-.50,-.8,.075,3],[-2.78,-.90,-.4,.15,1],[2.75,1.10,-1.2,.10,2],[2.67,.05,-.3,.14,0],[2.53,-1.15,-.2,.075,4],[2.37,-1.55,-.35,.10,5]];
+ const placements=[[-1.85,.84,-.4,.12,0],[-1.77,-.50,-.8,.075,3],[-1.88,-.90,-.4,.15,1],[2.46,1.10,-1.2,.10,2],[2.32,.05,-.3,.14,0],[2.13,-1.15,-.2,.075,4],[2.08,-1.45,-.35,.10,5]];
  const geometry=new THREE.SphereGeometry(1,32,24);
  const ornaments=placements.map(([x,y,z,r,m],i)=>{
   const sphere=new THREE.Mesh(geometry,materials[m]);sphere.name=`floating-sphere-${i+1}`;

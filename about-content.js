@@ -1,0 +1,6 @@
+export const aboutParagraphs=[
+ 'Halcyon Chen is an interdisciplinary designer with a background in digital media and visual design. Her practice spans digital cultural heritage, human-computer interaction (HCI), spatial computing, VR/XR, 3D visual design, motion design, AI-powered creative tools, and interactive games. She explores the intersection of culture, technology, and visual expression.',
+ 'Her design approach is research-driven and concept-oriented, combining critical thinking, visual experimentation, and cross-disciplinary methods to transform ideas into meaningful visual and interactive experiences. She is particularly interested in storytelling, spatial narratives, and the evolving relationship between people and digital environments.',
+ 'With experience in both artistic and commercial practice, she has contributed to projects across cultural tourism, branding, and smart hardware, collaborating with organisations including Rokid, Macao Government Tourism Office, and ADM. She also explores generative AI in creative workflows, from visual and 3D content generation to motion design and interactive prototyping.',
+];
+export const aboutContent='<h2>Halcyon Chen.</h2>'+aboutParagraphs.map(text=>`<p>${text}</p>`).join('');

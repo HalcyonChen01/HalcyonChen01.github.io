@@ -8,6 +8,7 @@ import {createKeychainPage, syncKeychainVisibility} from './keychain-page.js';
 import {updateAnimatedPaper} from './animated-paper.js';
 import {centerCalendar} from './calendar-layout.js';
 import {createPortfolioReader} from './portfolio-reader.js';
+import {aboutContent} from './about-content.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -21,7 +22,7 @@ const yawParallax = THREE.MathUtils.degToRad(3);
 const pitchParallax = THREE.MathUtils.degToRad(1.5);
 const email = 'PeiyuHalcyonChen@outlook.com';
 const panels = {
- about: '<h2>Info · Peiyu Chen</h2><p>我是陈沛妤，专注三维视觉、动效和 AR / XR 体验。我的工作涵盖三维场景、灯光、动画与实时交互。</p><p>数字媒体背景，曾参与威尼斯双年展 AR 装置、Rokid AR 熊猫馆和 Vision Pro 空间体验。</p>',
+ about: aboutContent,
  works: collection('Project', projects),
  contact: `<h2>Contact</h2><p>欢迎联系三维视觉、动效或 AR / XR 的工作与合作。</p><p><a href="mailto:${email}">${email}</a></p><button class="copy-email" type="button">复制邮箱</button><span class="copy-status" role="status"></span>`,
  archive: collection('Archive', archive),
