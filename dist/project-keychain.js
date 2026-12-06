@@ -82,46 +82,61 @@ export async function mountProjectKeychain(rig){
   const letteringAlpha = alphaContext.getImageData(0,0,alphaCanvas.width,alphaCanvas.height);
   const root=new THREE.Group();
   root.name='project-keychain';
-  root.position.set(1.03,1.62,.65);
+  root.position.set(1.03,1.62,.44);
   rig.add(root);
   const points=starShape(.185).getPoints(10).map(p=>new THREE.Vector3(p.x,p.y,0));
   points.push(points[0].clone());
   const curve=new THREE.CatmullRomCurve3(points,false,'centripetal',.1);
-  mesh(root,new THREE.TubeGeometry(curve,100,.020,10,false),chrome,0,-.145,0);
-  const connector=ring(root,.055,0,-.415,.015);connector.scale.y=1.55;
-  const clasp=ring(root,.075,0,-.51,.02);
-  clasp.rotation.z=.35;
-  const physics=new KeychainPhysics(),anchor=physics.add(new THREE.Vector3(0,-.52,.02),.04,0);
-  const leftAnchor=physics.add(new THREE.Vector3(-.17,-.43,.02),.03,0);
-  const rightAnchor=physics.add(new THREE.Vector3(.17,-.43,.02),.03,0);
+  const hookZ=.133-root.position.z;
+  mesh(root,new THREE.TubeGeometry(curve,100,.020,10,false),chrome,0,-.145,hookZ).name='keychain-star-hook';
+  // The bridge starts on the star's lower-left tip and ends inside one master ring.
+  const bridgeStart=new THREE.Vector3(-.185*Math.sin(Math.PI/5),-.145-.185*Math.cos(Math.PI/5),hookZ);
+  const bridgeEnd=new THREE.Vector3(0,-.33,.02),bridgeDirection=bridgeEnd.clone().sub(bridgeStart).normalize();
+  const bridgeAlign=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),bridgeDirection);
+  const bridgeCount=Math.ceil(bridgeStart.distanceTo(bridgeEnd)/.039);
+  for(let i=0;i<bridgeCount;i++){
+    const link=mesh(root,new THREE.TorusGeometry(.027,.007,6,18),chrome);link.name='keychain-connector';
+    link.position.copy(bridgeStart).lerp(bridgeEnd,i/(bridgeCount-1));link.quaternion.copy(bridgeAlign);
+    if(i%2)link.rotateY(Math.PI/2);
+  }
+  const clasp=ring(root,.07,0,-.39,.02);clasp.name='keychain-master-ring';
+  const physics=new KeychainPhysics(),anchor=physics.add(new THREE.Vector3(0,-.455,.02),.04,0);
+  const leftAnchor=physics.add(new THREE.Vector3(-.04,-.44,.02),.03,0);
+  const rightAnchor=physics.add(new THREE.Vector3(.04,-.44,.02),.03,0);
   const pendants=[],links=[];
-  function pendant(model,x,y,z,radius,parent=anchor){
-    const body=physics.add(new THREE.Vector3(x,y,z),radius);
+  function pendant(model,x,y,z,radius,parent=anchor,mount=new THREE.Vector3(0,.447,.015)){
+    const body=physics.add(new THREE.Vector3(x,y,z),radius*.72);
     physics.link(parent,body);
     root.add(model);
-    ring(model,.043,0,radius+.035,0);
+    const jump=ring(model,.043,mount.x,mount.y,mount.z);jump.name='pendant-mount-ring';
+    const attachment=mount.clone().add(new THREE.Vector3(0,.028,0));
     const link=new THREE.InstancedMesh(new THREE.TorusGeometry(.029,.009,6,16),chrome,14);
     link.castShadow=true;
     link.receiveShadow=true;
     root.add(link);
-    links.push({a:parent,b:body,mesh:link,radius});
+    links.push({a:parent,b:body,mesh:link,model,attachment});
     model.traverse(o=>{if(o.isMesh)o.userData.body=body;
     });
     pendants.push({model,body,parent,radius});
     return body;
   }
-  const camera=pendant(createMoonFilm(moonImage,chrome),-.38,-1.00,.10,.29,leftAnchor);
+  const moonModel=createMoonFilm(moonImage,chrome);
+  const camera=pendant(moonModel,-.18,-.93,.15,.29,leftAnchor,new THREE.Vector3(.161,.248,.055));
+  const beadMount=new THREE.Vector3(.084,-.357,-.012);
+  ring(moonModel,.032,...beadMount.toArray()).name='bead-loop-mount';
   const lettering=new THREE.Group();
   lettering.add(textModel(letteringTexture));
   lettering.children[0].rotation.z=.14;
   lettering.traverse(part=>{if(part.isMesh)part.userData.alphaMask=letteringAlpha;});
-  pendant(lettering,.02,-1.36,.22,.29);
+  pendant(lettering,0,-1.30,.36,.29);
   const tag=new THREE.Group();
-  slab(tag,.46,.73,.052,.045,glass);
+  const tagShape=rounded(.46,.73,.045),tagHole=new THREE.Path();tagHole.absarc(0,.30,.026,0,Math.PI*2,true);tagShape.holes.push(tagHole);
+  const tagSolid=new THREE.ExtrudeGeometry(tagShape,{depth:.052,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:3,curveSegments:12});tagSolid.translate(0,0,-.026);
+  mesh(tag,tagSolid,glass).name='showcase-drilled-acrylic';
   const showcaseMap=labelTexture(['Work','Showcase'],'#ffffff');
   const print=new THREE.MeshBasicMaterial({map:bakedChrome(showcaseMap.image,{bevel:4}),toneMapped:false,transparent:true,alphaTest:.04,depthWrite:false});
   mesh(tag,new THREE.PlaneGeometry(.44,.69),print,0,0,.044).name='showcase-baked-silver-print';
-  pendant(tag,.49,-1.04,.02,.29,rightAnchor);
+  pendant(tag,.18,-.96,.20,.29,rightAnchor,new THREE.Vector3(0,.345,.03));
   // A real closed bead loop replaces the coloured star tail.
   const beads=[];
   for(let i=0;i<14;i++){
@@ -145,21 +160,24 @@ export async function mountProjectKeychain(rig){
   const plane=new THREE.Plane(),worldPoint=new THREE.Vector3(),localPoint=new THREE.Vector3();
   let selected=null,pointerId=null,offset=new THREE.Vector3();
   function update(){
+    for(const {model,body,parent}of pendants){
+      model.position.copy(body.position);
+      const dir=body.position.clone().sub(parent.position).normalize();
+      model.quaternion.setFromUnitVectors(DOWN,dir);
+    }
+    const beadAttachment=beadMount.clone().applyQuaternion(moonModel.quaternion).add(camera.position);
     const wireTransform=new THREE.Object3D();
     for(let i=0;i<beadPath.length-1;i++){
-      const a=beadPath[i].position.clone(),b=beadPath[i+1].position.clone(),direction=b.clone().sub(a).normalize();
-      if(i===0)a.addScaledVector(direction,.26);if(i===beadPath.length-2)b.addScaledVector(direction,-.26);
+      const a=i===0?beadAttachment.clone():beadPath[i].position.clone();
+      const b=i===beadPath.length-2?beadAttachment.clone():beadPath[i+1].position.clone(),direction=b.clone().sub(a).normalize();
       wireTransform.position.copy(a).lerp(b,.5);wireTransform.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
       wireTransform.scale.set(1,Math.max(.001,a.distanceTo(b)),1);wireTransform.updateMatrix();wire.setMatrixAt(i,wireTransform.matrix);
     }
     wire.instanceMatrix.needsUpdate=true;wire.computeBoundingSphere();
-    for(const {model,body,parent}of pendants){model.position.copy(body.position);
-      const dir=body.position.clone().sub(parent.position).normalize();
-      model.quaternion.setFromUnitVectors(DOWN,dir);
-    }
-    for(const {a,b,mesh:chain,radius}of links){
-      const direction=b.position.clone().sub(a.position).normalize();
-      const end=b.position.clone().addScaledVector(direction,-radius);
+    for(const {a,b,mesh:chain,model,attachment}of links){
+      const end=attachment.clone().applyQuaternion(model.quaternion).add(b.position);
+      const direction=end.clone().sub(a.position).normalize();
+      chain.userData.endpoints=[a.position.clone(),end.clone()];
       const length=end.distanceTo(a.position);
       const count=Math.max(1,Math.min(14,Math.ceil(length/.047)));
       chain.count=count;
@@ -219,7 +237,7 @@ export async function mountProjectKeychain(rig){
     pointerId=null;
   }
   update();
-  return {root,physics,hit,start,move,end,sync:update,get dragging(){return selected!==null;
+  return {root,physics,attachments:links,hit,start,move,end,sync:update,get dragging(){return selected!==null;
     },get pointerId(){return pointerId;
     },update(dt){physics.update(dt);
       update();

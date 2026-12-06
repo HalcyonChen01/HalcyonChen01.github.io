@@ -17,7 +17,7 @@ assert.ok(!sections.some(s=>['works-3d','ochre-sample'].includes(s.id)));
 const configs=vm.runInNewContext(previous.slice(previous.indexOf('export const sections = ')+7,previous.indexOf('export const projects'))+';sections');
 for(const section of sections){const old=configs.find(s=>s.id===section.id);for(const key of ['x','top','width','height','depth','angle'])if(!(section.id==='contact'&&['x','top'].includes(key)))assert.equal(section[key],old[key]);if(section.id==='works-final'){assert.equal(section.artwork,'motion-silver.webp');assert.ok(!section.animated);}}
 assert.equal(sections.find(s=>s.id==='works').style,'receipt');
-assert.equal(sections.find(s=>s.id==='contact').artwork,'contact-blue.webp');
+assert.equal(sections.find(s=>s.id==='contact').artwork,'contact-long.webp');
 assert.equal(sections.find(s=>s.id==='works-index').artwork,'interactive-blue.webp');
 assert.equal(sections.find(s=>s.id==='works-index').style,'source-print');
 const original=JSON.parse(fs.readFileSync(new URL('./original-assets.json',import.meta.url),'utf8'));

@@ -65,5 +65,28 @@ assert.equal(bakedText,2);assert.ok(triangles<70000);
 for(let i=0;i<2400;i++)key.update(1/60);
 for(const b of key.physics.bodies)assert.ok(b.position.toArray().every(Number.isFinite));
 for(const {a,b,length}of key.physics.links)assert.ok(Math.abs(a.position.distanceTo(b.position)-length)<.04);
+// Tethers terminate at the real jump rings, including while a pendant is pulled.
+const checkAttachments=()=>{
+ key.sync();
+ for(const {a,b,model,attachment,mesh}of key.attachments){
+  const expected=attachment.clone().applyQuaternion(model.quaternion).add(b.position);
+  assert.ok(mesh.userData.endpoints[0].distanceTo(a.position)<1e-8);
+  assert.ok(mesh.userData.endpoints[1].distanceTo(expected)<1e-8);
+  assert.ok(a.position.distanceTo(key.root.getObjectByName('keychain-master-ring').position)<.09);
+ }
+ const film=key.root.getObjectByName('double-moon-film'),mount=film.getObjectByName('bead-loop-mount');
+ const expected=mount.position.clone().applyQuaternion(film.quaternion).add(film.position);
+ const wire=key.root.getObjectByName('bead-loop-wire'),matrix=new THREE.Matrix4();
+ wire.getMatrixAt(0,matrix);
+ assert.ok(new THREE.Vector3(0,-.5,0).applyMatrix4(matrix).distanceTo(expected)<1e-6);
+ wire.getMatrixAt(wire.count-1,matrix);
+ assert.ok(new THREE.Vector3(0,.5,0).applyMatrix4(matrix).distanceTo(expected)<1e-6);
+};
+checkAttachments();
+for(const link of key.attachments){
+ key.physics.dragged=link.b;link.b.position.x+=.14;link.b.position.z+=.10;
+ for(let i=0;i<30;i++)key.update(1/60);
+ checkAttachments();key.physics.dragged=null;
+}
 key.reset();assert.equal(key.dragging,false);
 console.log(`PASS: one About object/two cutout layers, top-pin swing and gather, rigid planar geometry, shared flip/drag, 85% opaque raised relief with .014 thickness, computed normals, reflective text, ${Math.round(triangles)}-triangle film/bead model and 40-second physics stability.`);

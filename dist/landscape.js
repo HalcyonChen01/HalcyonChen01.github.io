@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export async function mountLandscape(scene,renderer) {
- const photo=await new THREE.TextureLoader().loadAsync(new URL('./assets/environment/quiet-meadow.png',import.meta.url).href);
+ const photo=await new THREE.TextureLoader().loadAsync(new URL('./assets/environment/alpine-meadow.webp',import.meta.url).href);
  photo.colorSpace=THREE.SRGBColorSpace;
  photo.mapping=THREE.EquirectangularReflectionMapping;
  const pmrem=new THREE.PMREMGenerator(renderer);

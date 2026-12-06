@@ -12,6 +12,7 @@ export const framingPoints=Object.freeze([
  [layout.panelLeft,1.46,.185],[layout.railLeft,1.64,.145],[layout.railRight,1.64,.145],
  [2.12,1.40,.075],[2.12,.45,.075],[-.39,-1.997,-.01],
  [.60,1.67,.678],[1.20,1.67,.678],
+ [layout.contactX-.415,layout.contactTop-.83*2048/680,.11],[layout.contactX+.415,layout.contactTop-.83*2048/680,.11],
 ]);
 
 // Use stable installation bounds, not whichever pages happen to remain visible.
