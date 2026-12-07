@@ -14,8 +14,8 @@ class Element{
 globalThis.matchMedia=()=>({matches:reduce});globalThis.innerWidth=1440;globalThis.innerHeight=900;
 globalThis.document={body:{append:layer=>layers.push(layer),classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)}},createElement:tag=>new Element(tag)};
 const host=new Element('div');host.querySelectorAll=()=>[];
-const dialog={open:false};const committed=[];
-const transition=createPaperTransition({dialog,host,paperSource:()=>null});
+const dialog={open:true};const committed=[];
+const transition=createPaperTransition({dialog,host});
 const a=transition.run('about',()=>committed.push('about'));
 const b=transition.run('archive',()=>committed.push('archive'));
 assert.equal(await a,false);assert.deepEqual(committed,[]);
@@ -38,5 +38,4 @@ for(const path of ['/about','/projects','/archive','/contact']){
  const entry=fs.readFileSync(new URL('.'+path+'/index.html',root),'utf8');
  for(const key of ['about','works','archive','contact'])assert.ok(entry.includes(`data-reader-page="${key}"`));
 }
-for(const src of fs.readFileSync(new URL('page-transition.js',root),'utf8').matchAll(/\.\/assets\/[^']+/g))assert.ok(fs.existsSync(new URL(src[0],root)),src[0]);
-console.log('PASS: latest navigation wins, interrupted flights never commit, cleanup, reduced-motion skip, four shared route links, exact social destinations, and valid transition art.');
+console.log('PASS: latest reader navigation wins, interrupted fades never commit, cleanup, reduced-motion skip, four shared route links, and exact social destinations.');

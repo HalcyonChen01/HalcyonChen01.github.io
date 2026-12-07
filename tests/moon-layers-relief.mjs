@@ -21,9 +21,9 @@ art.about={front:{naturalWidth:256,naturalHeight:342},back:{naturalWidth:256,nat
 const rig=new THREE.Group(),pages=buildCalendar(rig,art),about=pages.find(p=>p.id==='about'),paper=pages.find(p=>p.id==='works-index');
 assert.equal(pages.length,6);assert.equal(about.layers.length,2);assert.ok(!pages.includes(about.layers[0]));
 const [metal,fiber]=about.layers;assert.ok(metal.mesh.material.metalness>.6);assert.ok(fiber.mesh.material.roughness>.8);
-about.hover=1;for(let i=0;i<90;i++)about.updateLayers(1/60,false,false);
+about.hover=1;for(let i=0;i<150;i++)about.updateLayers(1/60,false,false);
 assert.equal(metal.mesh.position.x,0);assert.equal(fiber.mesh.position.x,0);
-assert.ok(metal.hinge.rotation.z>.25);assert.ok(fiber.hinge.rotation.z<-.25);
+assert.ok(metal.hinge.rotation.z>.19&&metal.hinge.rotation.z<.21);assert.ok(fiber.hinge.rotation.z<-.19&&fiber.hinge.rotation.z>-.21);
 // Both top-centre pins remain fixed as the lower edges swing apart.
 for(const layer of about.layers){
  layer.mesh.updateMatrix();layer.hinge.updateMatrix();
