@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {layout} from './calendar-layout.js';
-import {settle} from './home-motion.js';
 import {badgeWalls} from './baked-metal.js';
 
 export function createAboutLayers(rig,config,artwork,createSheet,deformSheet) {
@@ -25,10 +24,10 @@ export function createAboutLayers(rig,config,artwork,createSheet,deformSheet) {
  const place=()=>{
   // Both boards swing about the centre of the original upper eyelet.
   front.mesh.position.x=back.mesh.position.x=0;
-  front.hinge.rotation.z=page.split*.20;back.hinge.rotation.z=-page.split*.20;
+  front.hinge.rotation.z=page.split*.26;back.hinge.rotation.z=-page.split*.26;
   front.mesh.rotation.y=back.mesh.rotation.y=0;
  };
- page.gather=()=>{page.split=0;page.splitVelocity=0;place();};
+ page.gather=()=>{page.split=0;place();};
  page.deform=(progress,curl=0)=>{
   page.progress=progress;page.curl=curl;
   if(progress>0||Math.abs(curl)>.001)page.gather();
@@ -38,8 +37,7 @@ export function createAboutLayers(rig,config,artwork,createSheet,deformSheet) {
  };
  page.updateLayers=(dt,active,reduce)=>{
   const target=active||page.progress>0||reduce?0:page.hover;
-  const next=settle(page.split,page.splitVelocity??0,target,dt,target?10:8);
-  page.split=reduce?0:next.value;page.splitVelocity=reduce?0:next.velocity;
+  page.split+=(target-page.split)*(reduce?1:1-Math.exp(-12*dt));
   if(Math.abs(page.split-target)<.001)page.split=target;
   place();
  };

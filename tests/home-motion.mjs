@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {settle,createHomeClock,homeMotionProfiles,updateHomeHover} from '../dist/home-motion.js';
+import {createHomeClock,updateHomeHover} from '../dist/home-motion.js';
+import {sections} from '../dist/calendar-pages.js';
 import {createSceneNavigation,entryPageKey,flightPose} from '../dist/scene-navigation.js';
 
-// Frame-rate independence, no hover overshoot, and exact resume after reading.
-const response=hz=>{let value=0,velocity=0;for(let i=0;i<hz;i++){const next=settle(value,velocity,1,1/hz,10);({value,velocity}=next);assert.ok(value>=0&&value<=1);}return value;};
-assert.ok(Math.abs(response(30)-response(144))<1e-10);assert.ok(response(60)>.999);
+// Restore the original per-sheet hover, including rapid enter/leave and reduce.
 const clock=createHomeClock();clock.advance(.016);const before=clock.time;for(let i=0;i<12000;i++)clock.advance(.05,true);assert.equal(clock.time,before);clock.advance(.016);assert.equal(clock.time,before+16);
-for(const [id,profile]of Object.entries(homeMotionProfiles)){
- const page={id,mesh:new THREE.Object3D(),restAngle:.1,hover:0};let curl=0;
+for(const config of sections){
+ const page={...config,mesh:new THREE.Object3D(),restAngle:.1,hover:0};let curl=0;
+ if(config.id==='about'){page.bend=0;page.sway=0;}
  const deform=(p,progress,c)=>{curl=c;p.mesh.rotation.x=0;};
- for(let i=0;i<120;i++)updateHomeHover(page,1,1/60,deform);
- assert.ok(Math.abs(curl)<=.101);assert.ok(Math.abs(page.mesh.rotation.z-.1)<.026);
- if(id==='about')assert.equal(curl,0);
- if(id==='works-index')assert.ok(Math.abs(page.mesh.rotation.x)<.03);
+ for(let i=0;i<120;i++){
+  const target=i<40||i>=65?1:0;
+  let expected=page.hover+(target-page.hover)*(1-Math.exp(-13/60));if(Math.abs(target-expected)<.001)expected=target;
+  updateHomeHover(page,target,1/60,deform);assert.equal(page.hover,expected);
+  assert.ok(Math.abs(curl-page.bend*page.hover)<1e-10);
+  assert.ok(Math.abs(page.mesh.rotation.z-(page.restAngle+page.sway*page.hover))<1e-10);
+  assert.equal(page.mesh.rotation.x,0,'No added hover tilt');
+ }
  updateHomeHover(page,0,.016,deform,true);assert.equal(page.hover,0);assert.equal(curl,0);
 }
 assert.equal(entryPageKey('works','ar'),'project-keychain');assert.equal(entryPageKey('works','interactive'),'works-index');assert.equal(entryPageKey('works','motion'),'works-final');assert.equal(entryPageKey('archive','ar'),'archive');
@@ -42,4 +46,4 @@ const cancelled=nav.run('about',()=>commits.push('wrong'));await drive(5);nav.ca
 reduced=true;assert.equal(await nav.run('about',()=>commits.push('reduced')),true);assert.equal(nav.active,false);
 // The final board fits the centre in both portrait and landscape viewports.
 for(const aspect of [390/844,1,16/9]){camera.aspect=aspect;camera.updateProjectionMatrix();const pose=flightPose(root,camera);const copy=root.clone();copy.position.copy(pose.position);copy.quaternion.copy(pose.quaternion);copy.scale.copy(pose.scale);const box=new THREE.Box3().setFromObject(copy);for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y]){const point=new THREE.Vector3(x,y,box.max.z).project(camera);assert.ok(Math.abs(point.x)<.95&&Math.abs(point.y)<.95);}}
-console.log('PASS: bounded material-specific hover, 30/60/144 Hz settling, paused wind clock, correct category objects, real 3D enter/return, cancellation, preserved pose/material/geometry, reduced motion and mobile fit.');
+console.log('PASS: restored original sheet hover, rapid enter/leave, reduced motion, paused wind clock, real 3D enter/return, cancellation, preserved pose/material/geometry and mobile fit.');
