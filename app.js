@@ -28,7 +28,7 @@ const panels = {
  archive: collection('Archive', archive),
 };
 
-const reader=createPortfolioReader({dialog,host:$('#panel-body'),panels,projects,archive,onContact:()=>openPanel('contact')});
+const reader=createPortfolioReader({dialog,host:$('#panel-body'),panels,projects,archive,onContact:()=>openPanel('contact'),paperSource:key=>paperTransitionSource(key)});
 const captionTitle=$('#scene-title'),captionField=$('#scene-field');
 const captions={about:['About Me','Interdisciplinary designer'],works:['Projects','A selection of work'],'works-index':['Interactive Experience','Real-time worlds & spatial interaction'],'works-final':['3D / Motion','Characters, images & moving worlds'],contact:['Contact','Let’s make something together'],archive:['Archive','Past explorations'],'project-keychain':['Augmented Reality','Spatial experiences & digital objects']};
 let captionId=null;
@@ -48,6 +48,23 @@ function collection(title, items) {
  return `<h2>${title}</h2><div class="work-list">${items.map(item =>
   `<article><h3>${item.name}</h3><p>${item.detail}</p><span class="tag">${item.field}</span></article>`
  ).join('')}</div>`;
+}
+
+function paperTransitionSource(key) {
+ const id=key==='works'?'works':key;
+ const page=pages.find(p=>p.id===id);
+ if(!ready||!page||!renderer)return null;
+ const image=page.preview||page.layers?.[0]?.mesh.material.map?.image||page.mesh.material.map?.image;
+ const src=typeof image==='string'?image:image?.toDataURL?.()||image?.currentSrc||image?.src;
+ if(!src)return null;
+ calendarScene.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(page.mesh),canvas=renderer.domElement.getBoundingClientRect();
+ const points=[];
+ for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+  const p=new THREE.Vector3(x,y,z).project(calendarCamera);points.push({x:canvas.left+(p.x+1)*canvas.width/2,y:canvas.top+(1-p.y)*canvas.height/2});
+ }
+ const left=Math.min(...points.map(p=>p.x)),top=Math.min(...points.map(p=>p.y));
+ return {src,rect:{left,top,width:Math.max(...points.map(p=>p.x))-left,height:Math.max(...points.map(p=>p.y))-top}};
 }
 
 function openPanel(name,category='all') {
@@ -100,7 +117,7 @@ document.querySelectorAll('[data-sheet]').forEach(link=>{
   openPanel('works');
  });
 });
-$('.close').onclick = () => dialog.close();
+
 resetButton.addEventListener('click',reset);
 dialog.addEventListener('click', event => {
  if(event.target !== dialog)return;

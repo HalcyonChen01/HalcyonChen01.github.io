@@ -3,4 +3,7 @@ export const aboutParagraphs=[
  'Her design approach is research-driven and concept-oriented, combining critical thinking, visual experimentation, and cross-disciplinary methods to transform ideas into meaningful visual and interactive experiences. She is particularly interested in storytelling, spatial narratives, and the evolving relationship between people and digital environments.',
  'With experience in both artistic and commercial practice, she has contributed to projects across cultural tourism, branding, and smart hardware, collaborating with organisations including Rokid, Macao Government Tourism Office, and ADM. She also explores generative AI in creative workflows, from visual and 3D content generation to motion design and interactive prototyping.',
 ];
-export const aboutContent='<h2>Halcyon Chen.</h2>'+aboutParagraphs.map(text=>`<p>${text}</p>`).join('');
+
+export const aboutSocialLinks=`<div class="about-socials" aria-label="Social profiles"><a href="https://www.instagram.com/halcyonchen_/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="icon-dot" cx="17.5" cy="6.5" r="1"/></svg><span>Instagram</span></a><a href="https://www.linkedin.com/in/halcyonchen" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7.5 10v7 M11.5 17v-7 M11.5 13c0-4 5-4 5 0v4"/><circle class="icon-dot" cx="7.5" cy="7" r="1"/></svg><span>LinkedIn</span></a></div>`;
+
+export const aboutContent='<h2>Halcyon Chen.</h2>'+aboutParagraphs.map(text=>`<p>${text}</p>`).join('')+aboutSocialLinks;
