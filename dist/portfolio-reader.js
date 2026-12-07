@@ -1,3 +1,4 @@
+import {createPaperTransition} from './page-transition.js';
 import {projectMedia} from './project-media.js';
 import {collectionPath,projectPath,resolvePortfolioRoute} from './portfolio-routes.js';
 
@@ -22,14 +23,16 @@ export function makeProjectRecords(projects,archive) {
  });
 }
 
-export function createPortfolioReader({dialog,host,panels,projects,archive,onContact}) {
+export function createPortfolioReader({dialog,host,panels,projects,archive,onContact,paperSource}) {
  const records=makeProjectRecords(projects,archive);
  const state={scope:'works',category:'all',scroll:0,detail:null};
+ const transition=createPaperTransition({dialog,host,paperSource});
  const homeTitle='Peiyu Chen — A little collection';let restoring=false;
  const routeTo=path=>{
   if(!restoring&&(location.pathname.replace(/\/$/,'')||'/')!==path)history.pushState({portfolio:true},'',path);
   const route=resolvePortfolioRoute(path,records);
   const label=route?.type==='info'?(route.name==='about'?'About':'Contact'):route?.type==='collection'?(route.category==='all'?(route.scope==='archive'?'Archive':'Projects'):categories[route.category]):host.querySelector('h2')?.textContent??'Portfolio';
+  dialog.querySelectorAll('[data-reader-page]').forEach(link=>{const active=link.dataset.readerPage===(route?.type==='info'?route.name:route?.scope);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
   document.title=path==='/'?homeTitle:`${label} — Peiyu Chen`;
  };
  const show=()=>{
@@ -40,17 +43,17 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
  const focusHeading=()=>host.querySelector('h2')?.focus({preventScroll:true});
  const collectionHTML=()=>{
   const pool=records.filter(p=>p.scope===state.scope),items=pool.filter(p=>state.category==='all'||p.category===state.category);
-  return `<section class="reader-index"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>PORTFOLIO</span></div>
+  return `<section class="reader-index">
    <div class="reader-heading"><div><p class="eyebrow">${state.scope==='archive'?'PAST EXPLORATIONS':'SELECTED PROJECTS'}</p><h2 id="reader-title" tabindex="-1">${state.scope==='archive'?'Archive.':'Works.'}</h2></div><p class="reader-intro">Art, objects &<br>spatial experiences.</p></div>
    <div class="reader-tools"><div class="reader-filters" aria-label="Project categories">${Object.entries(categories).filter(([key])=>key==='all'||pool.some(p=>p.category===key)).map(([key,label])=>`<button data-filter="${key}" aria-pressed="${state.category===key}">${label}</button>`).join('')}</div><button class="scope-switch" data-scope="${state.scope==='archive'?'works':'archive'}">${state.scope==='archive'?'Selected works':'View archive'}</button></div>
    <div class="project-grid">${items.map(p=>`<a class="project-card" href="${projectPath(p.id)}" data-project="${p.id}" aria-label="View ${escape(p.name)}"><span class="project-cover visual-${p.id}"><img src="${p.cover}" alt="${escape(p.name)} — original project artwork" loading="lazy" decoding="async"></span><span class="project-caption"><strong>${escape(p.name)}</strong><span>${escape(p.field)}</span></span></a>`).join('')}</div>
    <div class="reader-end"><span>PEIYU CHEN</span><button data-reader-contact>Get in touch</button></div></section>`;
  };
- function collection(scope='works',category='all') {
+ function renderCollection(scope='works',category='all') {
   state.scope=scope;state.category=category;state.detail=null;
   host.innerHTML=collectionHTML();show();routeTo(collectionPath(scope,category));
  }
- function detail(id) {
+ function renderDetail(id) {
   const p=records.find(p=>p.id===id);if(!p)return;
   state.scroll=dialog.scrollTop;state.detail=id;
   host.innerHTML=`<article class="project-detail"><div class="reader-topline"><button class="reader-back" data-reader-back>Back to ${state.scope==='archive'?'archive':'works'}</button><span>${escape(p.field)}</span></div>
@@ -58,25 +61,37 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
    <div class="detail-hero"><figure class="visual-${p.id}"><img src="${p.cover}" alt="${escape(p.name)} — project visual" decoding="async"></figure><div class="detail-intro"><p class="project-description">${escape(p.detail)}</p><dl><dt>Practice</dt><dd>${escape(p.contribution)}</dd><dt>Format</dt><dd>${escape(p.field)}</dd></dl>${p.links.map(url=>`<a class="film-link" href="${escape(url)}" target="_blank" rel="noopener noreferrer">Watch project film <span>Original portfolio link</span></a>`).join('')}</div></div>
    <div class="gallery-heading"><h3>Project studies</h3><p>Visual development & process</p></div>
    <div class="project-gallery">${p.images.map((image,i)=>`<figure><a href="${image}" target="_blank" rel="noopener" aria-label="Open ${escape(p.name)} study at full size"><img src="${image}" alt="${escape(p.name)} — portfolio study ${i+1}" loading="lazy" decoding="async"></a></figure>`).join('')}</div>
-   <div class="reader-end"><button data-reader-back>Back to ${state.scope==='archive'?'archive':'works'}</button><span>PEIYU CHEN / HALCYON</span></div></article>`;
+   <div class="reader-end"><button data-reader-back>Back to ${state.scope==='archive'?'archive':'works'}</button></div></article>`;
   show();routeTo(projectPath(id));focusHeading();
  }
- function info(name) {
-  const captions={about:'THE DESIGNER',contact:'LET’S TALK'};
+ function renderInfo(name) {
   host.innerHTML=name==='about'
-   ?`<section class="reader-info reader-about"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>${captions[name]}</span></div><div class="about-layout"><figure class="about-portrait"><img src="./assets/about/halcyon-portrait.webp" alt="Halcyon Chen in a cobblestone street, wearing a paper bag over her head" decoding="async"></figure><div class="about-copy">${panels[name]}</div></div></section>`
-   :`<section class="reader-info"><div class="reader-topline"><span>PEIYU CHEN / HALCYON</span><span>${captions[name]}</span></div><div class="info-layout"><div class="info-copy">${panels[name]}</div><figure class="info-art"><img src="./assets/paper/contact-long.webp" alt="Contact artwork"></figure></div></section>`;
+   ?`<section class="reader-info reader-about"><div class="about-layout"><figure class="about-portrait"><img src="./assets/about/halcyon-portrait.webp" alt="Halcyon Chen in a cobblestone street, wearing a paper bag over her head" decoding="async"></figure><div class="about-copy">${panels[name]}</div></div></section>`
+   :`<section class="reader-info"><div class="info-layout"><div class="info-copy">${panels[name]}</div><figure class="info-art"><img src="./assets/paper/contact-long.webp" alt="Contact artwork"></figure></div></section>`;
   const heading=host.querySelector('h2');heading.id='reader-title';heading.tabIndex=-1;
   show();routeTo('/'+name);
  }
+  function collection(scope='works',category='all') {return transition.run(scope,()=>renderCollection(scope,category));}
+ function detail(id,source) {return transition.run(state.scope,()=>renderDetail(id),source);}
+ function info(name) {return transition.run(name,()=>renderInfo(name));}
+ function home(){return transition.run('home',()=>{if(dialog.open)dialog.close();document.querySelector('.frame').classList.remove('is-reading');routeTo('/');});}
+ dialog.addEventListener('click',event=>{
+  const link=event.target.closest('[data-reader-page],[data-reader-home]');
+  if(!link||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(link.hasAttribute('data-reader-home')){home();return;}
+  const key=link.dataset.readerPage;
+  if(key==='works'||key==='archive')collection(key);else info(key);
+ });
+ dialog.addEventListener('cancel',event=>{event.preventDefault();home();});
  host.addEventListener('click',event=>{
   const button=event.target.closest('button,a');if(!button)return;
   if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   if(button.matches('[data-project]'))event.preventDefault();
-  if(button.dataset.project){detail(button.dataset.project);return;}
-  if(button.dataset.filter){collection(state.scope,button.dataset.filter);host.querySelector(`[data-filter="${state.category}"]`)?.focus({preventScroll:true});return;}
+  if(button.dataset.project){detail(button.dataset.project,button.querySelector("img"));return;}
+  if(button.dataset.filter){collection(state.scope,button.dataset.filter).then(done=>{if(done)host.querySelector(`[data-filter="${state.category}"]`)?.focus({preventScroll:true});});return;}
   if(button.dataset.scope){collection(button.dataset.scope);return;}
-  if(button.hasAttribute('data-reader-back')){const scroll=state.scroll;collection(state.scope,state.category);dialog.scrollTop=scroll;host.querySelector('[data-project]')?.focus({preventScroll:true});return;}
+  if(button.hasAttribute('data-reader-back')){const scroll=state.scroll;collection(state.scope,state.category).then(done=>{if(!done)return;dialog.scrollTop=scroll;host.querySelector('[data-project]')?.focus({preventScroll:true});});return;}
   if(button.hasAttribute('data-reader-contact'))onContact();
   if(button.classList.contains('copy-email')){
    const address=host.querySelector('a[href^="mailto:"]')?.href.slice(7);
@@ -85,12 +100,13 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
  });
  dialog.addEventListener('close',()=>{if(dialog.open)return;document.querySelector('.frame').classList.remove('is-reading');routeTo('/');});
  const restoreRoute=()=>{
+  transition.cancel();
   const route=resolvePortfolioRoute(location.pathname,records);if(!route)return;
   restoring=true;
   if(route.type==='home'){if(dialog.open)dialog.close();document.querySelector('.frame').classList.remove('is-reading');document.title=homeTitle;}
-  else if(route.type==='info')info(route.name);
-  else if(route.type==='collection')collection(route.scope,route.category);
-  else {state.scope=route.scope;state.category='all';detail(route.id);}
+  else if(route.type==='info')renderInfo(route.name);
+  else if(route.type==='collection')renderCollection(route.scope,route.category);
+  else {state.scope=route.scope;state.category='all';renderDetail(route.id);}
   restoring=false;
  };
  window.addEventListener('popstate',restoreRoute);restoreRoute();
