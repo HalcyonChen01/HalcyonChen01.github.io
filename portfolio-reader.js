@@ -1,5 +1,6 @@
 import {createPaperTransition} from './page-transition.js';
 import {projectMedia} from './project-media.js';
+import {entryPageKey} from './scene-navigation.js';
 import {collectionPath,projectPath,resolvePortfolioRoute} from './portfolio-routes.js';
 
 const categories={all:'All work',ar:'AR / XR',interactive:'Interactive',motion:'3D / Motion'};
@@ -23,10 +24,10 @@ export function makeProjectRecords(projects,archive) {
  });
 }
 
-export function createPortfolioReader({dialog,host,panels,projects,archive,onContact,paperSource}) {
+export function createPortfolioReader({dialog,host,panels,projects,archive,onContact,homeTransition,cancelHomeTransition}) {
  const records=makeProjectRecords(projects,archive);
  const state={scope:'works',category:'all',scroll:0,detail:null};
- const transition=createPaperTransition({dialog,host,paperSource});
+ const transition=createPaperTransition({dialog,host,homeTransition,cancelHomeTransition});
  const homeTitle='Peiyu Chen — A little collection';let restoring=false;
  const routeTo=path=>{
   if(!restoring&&(location.pathname.replace(/\/$/,'')||'/')!==path)history.pushState({portfolio:true},'',path);
@@ -71,7 +72,7 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
   const heading=host.querySelector('h2');heading.id='reader-title';heading.tabIndex=-1;
   show();routeTo('/'+name);
  }
-  function collection(scope='works',category='all') {return transition.run(scope,()=>renderCollection(scope,category));}
+  function collection(scope='works',category='all') {return transition.run(entryPageKey(scope,category),()=>renderCollection(scope,category));}
  function detail(id,source) {return transition.run(state.scope,()=>renderDetail(id),source);}
  function info(name) {return transition.run(name,()=>renderInfo(name));}
  function home(){return transition.run('home',()=>{if(dialog.open)dialog.close();document.querySelector('.frame').classList.remove('is-reading');routeTo('/');});}
@@ -99,11 +100,11 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
   }
  });
  dialog.addEventListener('close',()=>{if(dialog.open)return;document.querySelector('.frame').classList.remove('is-reading');routeTo('/');});
- const restoreRoute=()=>{
+ const restoreRoute=event=>{
   transition.cancel();
   const route=resolvePortfolioRoute(location.pathname,records);if(!route)return;
   restoring=true;
-  if(route.type==='home'){if(dialog.open)dialog.close();document.querySelector('.frame').classList.remove('is-reading');document.title=homeTitle;}
+  if(route.type==='home'){if(event&&dialog.open){restoring=false;home();return;}if(dialog.open)dialog.close();document.querySelector('.frame').classList.remove('is-reading');document.title=homeTitle;}
   else if(route.type==='info')renderInfo(route.name);
   else if(route.type==='collection')renderCollection(route.scope,route.category);
   else {state.scope=route.scope;state.category='all';renderDetail(route.id);}

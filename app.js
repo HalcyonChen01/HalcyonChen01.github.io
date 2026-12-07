@@ -8,6 +8,8 @@ import {createKeychainPage, syncKeychainVisibility} from './keychain-page.js';
 import {updateAnimatedPaper} from './animated-paper.js';
 import {centerCalendar} from './calendar-layout.js';
 import {createPortfolioReader} from './portfolio-reader.js';
+import {createHomeClock,updateHomeHover} from './home-motion.js';
+import {createSceneNavigation} from './scene-navigation.js';
 import {aboutContent} from './about-content.js';
 
 const $ = selector => document.querySelector(selector);
@@ -28,7 +30,8 @@ const panels = {
  archive: collection('Archive', archive),
 };
 
-const reader=createPortfolioReader({dialog,host:$('#panel-body'),panels,projects,archive,onContact:()=>openPanel('contact'),paperSource:key=>paperTransitionSource(key)});
+let sceneNavigation;
+const reader=createPortfolioReader({dialog,host:$('#panel-body'),panels,projects,archive,onContact:()=>openPanel('contact'),homeTransition:(key,commit)=>{if(!sceneNavigation)return;hovered=null;return sceneNavigation.run(key,commit);},cancelHomeTransition:()=>sceneNavigation?.cancel()});
 const captionTitle=$('#scene-title'),captionField=$('#scene-field');
 const captions={about:['About Me','Interdisciplinary designer'],works:['Projects','A selection of work'],'works-index':['Interactive Experience','Real-time worlds & spatial interaction'],'works-final':['3D / Motion','Characters, images & moving worlds'],contact:['Contact','Let’s make something together'],archive:['Archive','Past explorations'],'project-keychain':['Augmented Reality','Spatial experiences & digital objects']};
 let captionId=null;
@@ -40,6 +43,7 @@ function updateCaption(page){
 
 let renderer, calendarRig, calendarScene, calendarCamera, starGarland, projectKeychain;
 let keychainPage,landscape,archivePlaque;
+const homeClock=createHomeClock();
 let pages = [], selected = 'project-keychain', tween = null, drag = null, hovered = null;
 let targetYaw = defaultYaw, targetPitch = 0, previousTime = 0;
 let ready = false;
@@ -48,23 +52,6 @@ function collection(title, items) {
  return `<h2>${title}</h2><div class="work-list">${items.map(item =>
   `<article><h3>${item.name}</h3><p>${item.detail}</p><span class="tag">${item.field}</span></article>`
  ).join('')}</div>`;
-}
-
-function paperTransitionSource(key) {
- const id=key==='works'?'works':key;
- const page=pages.find(p=>p.id===id);
- if(!ready||!page||!renderer)return null;
- const image=page.preview||page.layers?.[0]?.mesh.material.map?.image||page.mesh.material.map?.image;
- const src=typeof image==='string'?image:image?.toDataURL?.()||image?.currentSrc||image?.src;
- if(!src)return null;
- calendarScene.updateMatrixWorld(true);
- const box=new THREE.Box3().setFromObject(page.mesh),canvas=renderer.domElement.getBoundingClientRect();
- const points=[];
- for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
-  const p=new THREE.Vector3(x,y,z).project(calendarCamera);points.push({x:canvas.left+(p.x+1)*canvas.width/2,y:canvas.top+(1-p.y)*canvas.height/2});
- }
- const left=Math.min(...points.map(p=>p.x)),top=Math.min(...points.map(p=>p.y));
- return {src,rect:{left,top,width:Math.max(...points.map(p=>p.x))-left,height:Math.max(...points.map(p=>p.y))-top}};
 }
 
 function openPanel(name,category='all') {
@@ -174,6 +161,7 @@ async function boot(){try{
  keychainPage=createKeychainPage(projectKeychain);
  pages.splice(pages.findIndex(page=>page.id==='works-index'),0,keychainPage);
  syncKeychainVisibility(keychainPage);
+ sceneNavigation=createSceneNavigation({scene:calendarScene,camera:calendarCamera,renderer,frame:document.querySelector('.frame'),getPage:key=>pages.find(p=>p.id===key),reducedMotion:()=>reducedMotion.matches});
  ready=true;
  document.querySelector('.frame').classList.add('scene-ready');
  $('#loading').remove();
@@ -194,7 +182,7 @@ async function boot(){try{
    canvas.style.cursor='';
   }
  });
- canvas.addEventListener('keydown',keys);
+ canvas.addEventListener('keydown',event=>{if(!sceneNavigation?.active)keys(event);});
  new ResizeObserver(resize).observe(stage);
  renderer.setAnimationLoop(tick);
  resetButton.disabled=false;
@@ -235,7 +223,7 @@ function currentPaper() {
 function animate(p, to, type) {
  hovered=null;
  p.hover=0;
- tween={p,from:p.progress,fromCurl:p.curl,to,type,start:performance.now(),duration:reducedMotion.matches?1:type==='tear'?870:1250};
+ tween={p,from:p.progress,fromCurl:p.curl,to,type,start:performance.now(),duration:reducedMotion.matches?1:type==='tear'?650:760};
 }
 
 function turn(type, p=currentPaper()) {
@@ -247,7 +235,7 @@ function restoreSheet(p) {
  p.mesh.visible=true;
  p.mesh.position.copy(p.origin);
  p.mesh.rotation.set(0,0,p.restAngle);
- p.hover=0;
+ p.hover=0;p.hoverVelocity=0;
  p.focusPulse=0;
  (p.mesh.userData.faceMaterial??p.mesh.material)?.emissive?.setRGB(0,0,0);
  p.corner=1;
@@ -419,6 +407,11 @@ function keys(event) {
 function tick(now) {
  const dt=Math.min(.05,(now-(previousTime||now))/1000);
  previousTime=now;
+ if(dialog.open||sceneNavigation?.active){
+  sceneNavigation?.advance(now);
+  renderer.render(calendarScene,calendarCamera);sceneNavigation?.render();return;
+ }
+ const windNow=homeClock.advance(dt,!!drag||!!tween||reducedMotion.matches);
  const damping=reducedMotion.matches?1:1-Math.exp(-13*dt);
  if(!drag && !projectKeychain.dragging && !tween && !dialog.open){
   const yaw=reducedMotion.matches?defaultYaw:targetYaw;
@@ -426,9 +419,9 @@ function tick(now) {
   calendarRig.rotation.y+=(yaw-calendarRig.rotation.y)*damping;
   calendarRig.rotation.x+=(pitch-calendarRig.rotation.x)*damping;
  }
- const swing=reducedMotion.matches?0:Math.sin(now*.00165)*.018+(defaultYaw-calendarRig.rotation.y)*.4;
+ const swing=reducedMotion.matches?0:Math.sin(windNow*.0008)*.009+(defaultYaw-calendarRig.rotation.y)*.4;
  starGarland.rotation.z+=(swing-starGarland.rotation.z)*damping*.45;
- starGarland.updateWind(now,reducedMotion.matches);
+ starGarland.updateWind(windNow,reducedMotion.matches);
  for(const p of pages){
   if(p.focusPulse>0){
    p.focusPulse=Math.max(0,p.focusPulse-dt);
@@ -436,11 +429,8 @@ function tick(now) {
   }
   if(!p.mesh.visible || tween?.p===p || (drag?.lifting && drag.page===p))continue;
   const target=hovered===p && !drag && !dialog.open && !reducedMotion.matches?1:0;
-  if(p.hover===target)continue;
-  p.hover+= (target-p.hover)*damping;
-  if(Math.abs(target-p.hover)<.001)p.hover=target;
-  p.mesh.rotation.z=p.restAngle+p.sway*p.hover;
-  deformPage(p,0,p.bend*p.hover);
+  if(drag?.page===p)continue;
+  updateHomeHover(p,target,dt,deformPage,reducedMotion.matches);
  }
  if(tween){
   const a=tween, p=a.p;
@@ -468,19 +458,19 @@ function tick(now) {
   }
  }
  syncKeychainVisibility(keychainPage);
- if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt,drag?0:keychainPage.hover,reducedMotion.matches);
+ if(!dialog.open && keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage))projectKeychain.update(dt,drag?0:keychainPage.hover,reducedMotion.matches,!!drag||!!tween);
  if(!dialog.open && archivePlaque.mesh.visible && tween?.p!==archivePlaque && !(drag?.lifting && drag.page===archivePlaque)){
   const keychainContact=keychainPage.mesh.visible && tween?.p!==keychainPage && !(drag?.lifting && drag.page===keychainPage);
   archivePlaque.rigid.update(dt,keychainContact?projectKeychain:null,reducedMotion.matches);
   projectKeychain.sync();
  }
- updateAnimatedPaper(pages,now,reducedMotion.matches);
+ updateAnimatedPaper(pages,windNow,reducedMotion.matches);
  // A bounded idle ripple; active curl/flip/drag always has priority.
  for(const p of pages){
-  if(!p.deform && p.progress===0 && p.hover===0 && tween?.p!==p && drag?.page!==p)paperWind(p,now,reducedMotion.matches);
+  if(!p.deform && p.progress===0 && p.hover===0 && tween?.p!==p && drag?.page!==p)paperWind(p,windNow,reducedMotion.matches);
  }
  for(const p of pages)if(p.mesh.visible)p.updateLayers?.(dt,drag?.page===p||tween?.p===p||dialog.open,reducedMotion.matches);
- landscape.update(now,dt,pointer,reducedMotion.matches,!!drag||!!tween||dialog.open);
+ landscape.update(windNow,dt,pointer,reducedMotion.matches,!!drag||!!tween||dialog.open);
  centerCalendar(calendarRig,calendarCamera);
  renderer.render(calendarScene,calendarCamera);
 }
