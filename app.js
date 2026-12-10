@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {mountLandscape,paperWind} from './landscape.js';
+import {mountContactPopover,openContact} from './contact-popover.js';
 import {archive, buildCalendar, deformSheet, hasPaperAt, loadPaperArtwork, projects} from './calendar-pages.js';
 import {mountCalendarHardware, mountStarGarland} from './calendar-hardware.js';
 import {mountProjectKeychain} from './project-keychain.js';
@@ -11,6 +12,7 @@ import {createPortfolioReader} from './portfolio-reader.js';
 import {createHomeClock,updateHomeHover} from './home-motion.js';
 import {createSceneNavigation} from './scene-navigation.js';
 import {aboutContent} from './about-content.js';
+import {mountHomeAmbient} from './home-ambient.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -26,14 +28,13 @@ const email = 'PeiyuHalcyonChen@outlook.com';
 const panels = {
  about: aboutContent,
  works: collection('Project', projects),
- contact: `<h2>Contact</h2><p>欢迎联系三维视觉、动效或 AR / XR 的工作与合作。</p><p><a href="mailto:${email}">${email}</a></p><button class="copy-email" type="button">复制邮箱</button><span class="copy-status" role="status"></span>`,
  archive: collection('Archive', archive),
 };
 
 let sceneNavigation;
 const reader=createPortfolioReader({dialog,host:$('#panel-body'),panels,projects,archive,onContact:()=>openPanel('contact'),homeTransition:(key,commit)=>{if(!sceneNavigation)return;hovered=null;return sceneNavigation.run(key,commit);},cancelHomeTransition:()=>sceneNavigation?.cancel()});
 const captionTitle=$('#scene-title'),captionField=$('#scene-field');
-const captions={about:['About Me','Interdisciplinary designer'],works:['Projects','A selection of work'],'works-index':['Interactive Experience','Real-time worlds & spatial interaction'],'works-final':['3D / Motion','Characters, images & moving worlds'],contact:['Contact','Let’s make something together'],archive:['Archive','Past explorations'],'project-keychain':['Augmented Reality','Spatial experiences & digital objects']};
+const captions={about:['About Me','Interdisciplinary designer'],works:['Projects','A selection of work'],'works-index':['Interactive Experience','Real-time worlds & spatial interaction'],'works-final':['3D / Motion','Characters, images & moving worlds'],contact:['Contact',email],archive:['Archive','Past explorations'],'project-keychain':['Augmented Reality','Spatial experiences & digital objects']};
 let captionId=null;
 function updateCaption(page){
  const id=page?.id??null;if(id===captionId)return;captionId=id;
@@ -55,12 +56,14 @@ function collection(title, items) {
 }
 
 function openPanel(name,category='all') {
+ if(name==='contact'){const link=document.querySelector('header nav a[href^="mailto:"]');if(link)openContact(link,category==='paper'?lastTap:null);else location.href='mailto:'+email;return;}
  selected=name;
  if(name==='works'||name==='archive')reader.collection(name,category);
  else reader.info(name);
 }
 
 function openPaper(page) {
+ if(page.id==='contact'){openPanel('contact','paper');return;}
  if(page===keychainPage){openPanel('works','ar');selected=page.id;return;}
  if(page.id==='works-index'){openPanel('works','interactive');selected=page.id;return;}
  if(page.id==='works-final'){openPanel('works','motion');selected=page.id;return;}
@@ -161,9 +164,10 @@ async function boot(){try{
  keychainPage=createKeychainPage(projectKeychain);
  pages.splice(pages.findIndex(page=>page.id==='works-index'),0,keychainPage);
  syncKeychainVisibility(keychainPage);
- sceneNavigation=createSceneNavigation({scene:calendarScene,camera:calendarCamera,renderer,frame:document.querySelector('.frame'),getPage:key=>pages.find(p=>p.id===key),reducedMotion:()=>reducedMotion.matches});
+ sceneNavigation=createSceneNavigation({scene:calendarScene,camera:calendarCamera,renderer,frame:document.querySelector('.frame'),getPage:key=>pages.find(p=>p.id===key),getDestinationColor:()=>getComputedStyle(dialog).backgroundColor,reducedMotion:()=>reducedMotion.matches});
  ready=true;
  document.querySelector('.frame').classList.add('scene-ready');
+ mountHomeAmbient(document.querySelector('.frame'));
  $('#loading').remove();
  resize();
  const canvas=renderer.domElement;
@@ -175,7 +179,7 @@ async function boot(){try{
  canvas.addEventListener('pointercancel',cancel);
  canvas.addEventListener('lostpointercapture',cancel);
  canvas.addEventListener('pointerleave',()=>{
-  hovered=null;updateCaption(null);
+  hovered=null;updateCaption(null);landscape?.hover(null);
   if(!drag){
    targetYaw=defaultYaw;
    targetPitch=0;
@@ -284,10 +288,9 @@ function hit(event) {
 function down(event) {
  if(!ready || event.button!==0 || drag || tween || projectKeychain.dragging)return;
  const contact=hit(event);
- if(!contact)return;
+ if(!contact){if(!reducedMotion.matches)landscape?.poke(landscape.hit(raycaster),raycaster);return;}
  if(contact.p===keychainPage)projectKeychain.start(event,raycaster,calendarCamera);
  contact.p.rigid?.start(event,raycaster,calendarCamera);
- contact.p.gather?.();
  hovered=null;
  drag={
   pointerId:event.pointerId,x:event.clientX,y:event.clientY,dy:0,
@@ -331,7 +334,9 @@ function move(event) {
   updateCaption(hovered);
   targetYaw=defaultYaw+pointer.x*yawParallax;
   targetPitch=-pointer.y*pitchParallax;
-  canvas.style.cursor=hovered?'grab':'';
+  const accent=!hovered&&!reducedMotion.matches?landscape?.hit(raycaster):null;
+  landscape?.hover(accent,raycaster);
+  canvas.style.cursor=hovered?'grab':accent?'pointer':'';
   return;
  }
  if(drag.pointerId!==event.pointerId)return;
@@ -341,6 +346,7 @@ function move(event) {
  const p=drag.page;
  if(!drag.lifting && Math.abs(dy)>8 && Math.abs(dy)>Math.abs(dx)){
   drag.lifting=true;
+  p.gather?.();
   selected=p.id;
   p.corner=drag.corner;
   p.hover=0;
@@ -352,7 +358,9 @@ function move(event) {
  }
 }
 
+let lastTap=null;
 function up(event) {
+ lastTap={x:event.clientX,y:event.clientY};
  if(drag?.page.rigid?.dragging){
   if(event.pointerId!==drag.pointerId)return;
   const page=drag.page,tapped=!drag.moved;
@@ -475,3 +483,4 @@ function tick(now) {
  renderer.render(calendarScene,calendarCamera);
 }
 boot();
+mountContactPopover();

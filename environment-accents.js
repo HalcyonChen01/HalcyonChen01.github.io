@@ -61,7 +61,7 @@ export function mountEnvironmentAccents(group,ornaments){
  ];
  const ribbons=placements.map(([x,y,z,length,width,angle,kind,material],i)=>{
   const ribbon=new THREE.Mesh(ribbonGeometry(length,width,i*.9,kind),materials[material]);ribbon.name=`wind-ribbon-${i+1}`;
-  ribbon.position.set(x,y,z);ribbon.rotation.z=angle;ribbon.userData.origin=ribbon.position.clone();ribbon.userData.angle=angle;ribbon.userData.shape=kind;group.add(ribbon);return ribbon;
+  ribbon.position.set(x,y,z);ribbon.rotation.z=angle;ribbon.userData.origin=ribbon.position.clone();ribbon.userData.angle=angle;ribbon.userData.shape=kind;ribbon.userData.touch={hover:0,target:0,wave:0,spin:0,spinVel:0};group.add(ribbon);return ribbon;
  });
  const starMap=lightTexture(true),haloMap=lightTexture();
  const glints=[0,4,2,5].map((ball,i)=>{
@@ -72,20 +72,33 @@ export function mountEnvironmentAccents(group,ornaments){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:haloMap,color:0xc6e9ff,transparent:true,opacity:.09,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
   sprite.name='local-reflection-glow';sprite.scale.setScalar(.34);sprite.userData.ball=ball;group.add(sprite);return sprite;
  });
- let lastFrame=-1;
+ let lastFrame=-1,lastNow=0;
  function update(now,reduce=false){
   const t=reduce?0:now*.001,frame=reduce?-2:Math.floor(now/50);
-  if(frame!==lastFrame){
+  // Pointer response: hover makes a ribbon flutter harder, a tap sends a wave down it and a springy twist.
+  const dt=Math.min(.05,Math.max(0,(now-lastNow)/1000));lastNow=now;
+  let touched=false;
+  for(const ribbon of ribbons){
+   const k=ribbon.userData.touch;
+   if(reduce){k.hover=k.wave=k.spin=k.spinVel=0;continue;}
+   k.hover+=(k.target-k.hover)*(1-Math.exp(-6*dt));
+   k.wave=Math.max(0,k.wave-dt*.9);
+   k.spinVel+=(-k.spin*38-k.spinVel*5.5)*dt;k.spin+=k.spinVel*dt;
+   if(k.hover>.002||k.wave>0||Math.abs(k.spin)>.001)touched=true;
+  }
+  if(frame!==lastFrame||touched){
    lastFrame=frame;
    for(const [i,ribbon]of ribbons.entries()){
-    const p=ribbon.geometry.attributes.position,rest=ribbon.geometry.userData.rest;
+    const p=ribbon.geometry.attributes.position,rest=ribbon.geometry.userData.rest,k=ribbon.userData.touch;
+    const gain=1+k.hover*2.2,wave=k.wave,front=1-wave;
     for(let j=0;j<p.count;j++){
      const u=Math.floor(j/2)/(p.count/2-1),envelope=Math.sin(Math.PI*u);
-     p.setXYZ(j,rest[j*3],rest[j*3+1]+(reduce?0:Math.sin(t*.72+u*4+i)*.022*envelope),rest[j*3+2]+(reduce?0:Math.cos(t*.54+u*5+i)*.028*envelope));
+     const pulse=wave>0?Math.exp(-Math.pow((u-front)*7,2))*wave*.09:0;
+     p.setXYZ(j,rest[j*3],rest[j*3+1]+(reduce?0:Math.sin(t*(.72+k.hover*1.6)+u*4+i)*.022*envelope*gain+pulse*Math.sin(u*18-t*9)),rest[j*3+2]+(reduce?0:Math.cos(t*(.54+k.hover*1.4)+u*5+i)*.028*envelope*gain+pulse));
     }
     p.needsUpdate=true;ribbon.geometry.computeVertexNormals();ribbon.geometry.computeBoundingSphere();
-    ribbon.position.copy(ribbon.userData.origin);ribbon.rotation.z=ribbon.userData.angle+(reduce?0:Math.sin(t*.35+i)*.055);
-    if(!reduce)ribbon.position.y+=Math.sin(t*.42+i*2)*.025;
+    ribbon.position.copy(ribbon.userData.origin);ribbon.rotation.z=ribbon.userData.angle+(reduce?0:Math.sin(t*.35+i)*.055+k.spin);
+    if(!reduce)ribbon.position.y+=Math.sin(t*.42+i*2)*.025+k.hover*.03;
    }
   }
   for(const [i,sprite]of glints.entries()){
@@ -96,5 +109,21 @@ export function mountEnvironmentAccents(group,ornaments){
   }
   for(const sprite of halos){sprite.position.copy(ornaments[sprite.userData.ball].position);sprite.material.opacity=reduce?.07:.07+.025*Math.sin(t*.5+sprite.userData.ball);}
  }
- update(0,true);return {ribbons,glints,halos,update};
+ const ray=new THREE.Vector3(),mid=new THREE.Vector3();
+ // Nearest ribbon whose centre line passes within reach of the pointer ray.
+ function hit(raycaster,reach=.1){
+  let best=null;
+  for(const [i,ribbon]of ribbons.entries()){
+   const p=ribbon.geometry.attributes.position;ribbon.updateMatrixWorld();
+   for(let j=0;j<p.count;j+=4){
+    mid.fromBufferAttribute(p,j).add(ray.fromBufferAttribute(p,j+1)).multiplyScalar(.5).applyMatrix4(ribbon.matrixWorld);
+    const d=raycaster.ray.distanceSqToPoint(mid);
+    if(d<reach*reach){const distance=raycaster.ray.origin.distanceTo(mid);if(!best||distance<best.distance)best={kind:'ribbon',index:i,distance};}
+   }
+  }
+  return best;
+ }
+ function hover(index){for(const [i,ribbon]of ribbons.entries())ribbon.userData.touch.target=i===index?1:0;}
+ function poke(index){const k=ribbons[index]?.userData.touch;if(!k)return;k.wave=1;k.spinVel+=(index%2?-1:1)*2.4;}
+ update(0,true);return {ribbons,glints,halos,update,hit,hover,poke};
 }
