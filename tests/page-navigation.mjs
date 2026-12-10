@@ -36,6 +36,29 @@ const html=fs.readFileSync(new URL('index.html',root),'utf8');
 assert.ok(!html.includes('class="close"'));
 for(const path of ['/about','/projects','/archive','/contact']){
  const entry=fs.readFileSync(new URL('.'+path+'/index.html',root),'utf8');
- for(const key of ['about','works','archive','contact'])assert.ok(entry.includes(`data-reader-page="${key}"`));
+ assert.ok(entry.includes('href="mailto:PeiyuHalcyonChen@outlook.com"'));
+ assert.ok(entry.includes('>Contact</a>'));
+ assert.ok(!entry.includes('>PeiyuHalcyonChen@outlook.com</a>'));
+ assert.ok(!entry.includes('data-reader-page="contact"'));
+ for(const key of ['about','works','archive'])assert.ok(entry.includes(`data-reader-page="${key}"`));
 }
-console.log('PASS: latest reader navigation wins, interrupted fades never commit, cleanup, reduced-motion skip, four shared route links, and exact social destinations.');
+console.log('PASS: latest reader navigation wins, interrupted fades never commit, cleanup, reduced-motion skip, three shared route links and direct email contact, and exact social destinations.');
+
+// The destination stays in preview until zoom finishes, with cleanup on cancel.
+reduce=false;
+const circleDialog=new Element('dialog');circleDialog.open=false;
+const circleClasses=new Set();circleDialog.classList={add:c=>circleClasses.add(c),remove:c=>circleClasses.delete(c)};
+circleDialog.style.removeProperty=()=>{delete circleDialog.style.transform;};
+const circleTransition=createPaperTransition({dialog:circleDialog,host,homeTransition:async(key,commit)=>{await commit();return true;}});
+let circleCommits=0;
+const circleRun=circleTransition.run('about',()=>{circleCommits++;circleDialog.open=true;});
+assert.equal(circleCommits,1);assert.equal(circleDialog.style.transform,'none');
+assert.ok(circleClasses.has('is-page-previewing'));
+pending.at(-1).finish();await circleRun;
+assert.equal(circleDialog.style.transform,undefined);assert.equal(circleClasses.size,0);
+circleDialog.open=false;const interruptedCircle=circleTransition.run('contact',()=>{circleCommits++;circleDialog.open=true;});
+circleTransition.cancel();await interruptedCircle;assert.equal(circleCommits,2);
+assert.equal(circleDialog.style.transform,undefined);assert.equal(circleClasses.size,0);
+reduce=true;circleDialog.open=false;const animationCount=pending.length;
+await circleTransition.run('about',()=>{circleDialog.open=true;});assert.equal(pending.length,animationCount);
+console.log('PASS: destination preview, completed/cancelled transform cleanup and reduced-motion bypass.');

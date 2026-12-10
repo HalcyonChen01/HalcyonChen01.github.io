@@ -11,15 +11,16 @@ for(const original of [...projects,...archive]){
  assert.equal(p.detail,original.detail);assert.equal(p.field,original.field);
  assert.equal(p.scope,projects.includes(original)?'works':'archive');
  assert.ok(['ar','interactive','motion'].includes(p.category));
- for(const image of [p.cover,...p.images]){
+ for(const image of [p.cover,...p.images].filter(Boolean)){
   assert.ok(image.startsWith('./assets/projects/'));
   assert.ok(fs.statSync(new URL('../dist/'+image.slice(2),import.meta.url)).size>5000,image);
  }
- for(const url of p.links){const u=new URL(url);assert.equal(u.protocol,'https:');assert.equal(u.search,'');}
+ for(const url of p.links){const u=new URL(url);assert.equal(u.protocol,'https:');assert.equal(u.hostname==='www.youtube.com'&&u.pathname==='/playlist'?[...u.searchParams.keys()].join():u.search,u.hostname==='www.youtube.com'&&u.pathname==='/playlist'?'list':'');}
 }
-assert.deepEqual(records.filter(p=>p.scope==='works'&&p.category==='interactive').map(p=>p.name),['Into the Thangka']);
-assert.equal(records.filter(p=>p.scope==='works'&&p.category==='ar').length,2);
-assert.equal(records.filter(p=>p.scope==='archive').length,4);
+assert.deepEqual(records.filter(p=>p.scope==='works'&&p.category==='interactive').map(p=>p.name),['Into the Thangka','Alp','Farewell Letter','After Nature']);
+assert.equal(records.filter(p=>p.scope==='works'&&p.category==='ar').length,4);
+assert.equal(records.filter(p=>p.scope==='archive').length,10);
+assert.deepEqual(records.filter(p=>p.scope==='works').slice(0,3).map(p=>p.name),['Into the Thangka','AR Panda House','AR Elephant Valley']);
 assert.equal(sections.length,6);
 // Source changes must not alter the physics or topology of the existing sheets.
 assert.ok(!fs.existsSync(new URL('../dist/assets/projects/portfolio.pdf',import.meta.url)));

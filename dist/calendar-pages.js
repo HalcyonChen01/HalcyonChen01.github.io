@@ -18,18 +18,32 @@ export const sections = [
 ];
 
 export const projects = [
- {name:'Sonder', field:'Virtual Human', detail:'重组宗教符号与神话元素，用虚拟人物探索女性力量、未来想象和神性的重构。'},
+ {name:'Into the Thangka', field:'Unreal Engine 5', detail:'将热贡唐卡的三界图像结构转化为可探索空间。在双人团队中负责三维资产制作与 UE5 开发。'},
  {name:'AR Panda House', field:'Rokid AR', detail:'为 Rokid 眼镜打造风格化熊猫的三维视觉与动态内容，结合手势和语音交互。'},
  {name:'AR Elephant Valley', field:'Vision Pro', detail:'参与 Vision Pro 空间体验设计，负责三维视觉、动态内容与场景氛围。'},
- {name:'Into the Thangka', field:'Unreal Engine 5', detail:'将热贡唐卡的三界图像结构转化为可探索空间。在双人团队中负责三维资产制作与 UE5 开发。'},
- {name:'WOMI', field:'Character & IP', detail:'住在蛋壳里的蜜袋鼯，用壳上的图案表达情绪，慢慢学会接纳自己。'},
+ {name:'Goldfish', field:'Motion', detail:'以废土乐园为背景，讲述追寻自由与希望的故事。'},
+ {name:'Sonder', field:'Virtual Human', detail:'重组宗教符号与神话元素，用虚拟人物探索女性力量、未来想象和神性的重构。'},
+ {name:'Alp', field:'Interactive Installation', detail:'从山神意象出发，用沉浸式装置探讨神性、自我和身体之间的关系。'},
+ {name:'Female Same-Sex Hatred', field:'3D Animation', detail:'探讨女性之间爱恨交织、欣赏与嫉妒并存的复杂情感，以三章 3D 动画呈现其成因与和解的可能。'},
+ {name:'Farewell Letter', field:'Unity Interactive Novel', detail:'女孩与承载外婆意识的机器人穿越未来堡垒，在一段旅程中读懂外婆留下的告别信。'},
+ {name:'Macau Light Festival', field:'Urban AR', detail:'为澳门光影节制作融入节庆现场的 AR 视觉与动态内容。'},
+ {name:'Shanhai Chaochuang', field:'Mobile AR', detail:'为山海潮创的潮玩 UV-R 打造手机 AR 体验：扫描实体手办唤醒角色，或把它召唤到房间里，并收集隐藏的龙年限定款。'},
+ {name:'After Nature', field:'VR Game', detail:'以 Sebald 的诗集为文本，在三个 VR 场景中探索人类与非人类生命之间的符号对话与共生。'},
+ // Hidden while WOMI is being reworked. Remove the // to show it again.
+ // {name:'WOMI', field:'Character & IP', detail:'住在蛋壳里的蜜袋鼯，用壳上的图案表达情绪，慢慢学会接纳自己。'},
 ];
 
 export const archive = [
- {name:'Alp', field:'Interactive Installation', detail:'从山神意象出发，用沉浸式装置探讨神性、自我和身体之间的关系。'},
- {name:'Goldfish', field:'Motion', detail:'以废土乐园为背景，讲述追寻自由与希望的故事。'},
- {name:'Macau Light Festival', field:'Urban AR', detail:'为澳门光影节制作融入节庆现场的 AR 视觉与动态内容。'},
- {name:'ADM AR Portal', field:'AR & Visual Design', detail:'把亚洲设计管理论坛的平面视觉延伸至动态 AR 内容。'},
+ {name:'SIGGRAPH Asia 2026', field:'Poster · Into the Thangka', detail:'《Into the Thangka》入选 SIGGRAPH Asia 2026 海报展。'},
+ {name:'World Civilisations Laboratory Consortium', field:'Exhibition · Into the Thangka', detail:'《Into the Thangka》在世界文明实验室联盟年会展出。'},
+ {name:'Flowers of Abundance AR', field:'AR · Exhibition', detail:'为数字艺术家 Luobi 的参展作品《丰饶之花》开发 4 款 AR 互动内容。'},
+ {name:'Rokid Open Day 2024', field:'AR glasses · Event', detail:'为 Rokid Open Day 2024 制作大空间 AR 时空传送门。'},
+ {name:'Tianmuli AR Guide', field:'Mobile AR · Wayfinding', detail:'为杭州天目里设计 AR 导览动画与路线指引内容。'},
+ {name:'OMG Heartbeat Park', field:'Mobile AR · Theme park', detail:'为 OMG 心跳乐园制作沉浸式 AR 体验。'},
+ {name:'Christmas Portal “Ō”, Melbourne', field:'City AR · Christmas', detail:'以墨尔本 Hosier Lane 涂鸦街为背景的圣诞 AR 传送门。'},
+ {name:'ADM Asia Design Management Forum', field:'Visual identity · AR', detail:'亚洲设计管理论坛暨生活创新展的邀请函与整体视觉。'},
+ {name:'Qixi Naked-Eye 3D Claw Machine', field:'Naked-eye 3D · Campaign', detail:'七夕限定裸眼 3D 虚拟娃娃机，双城三屏联动。'},
+ {name:'Virtual Human #002 Aura', field:'Virtual human · 3D', detail:'虚拟人 002 Aura 的 ID 小卡发布。'},
 ];
 
 export async function loadPaperArtwork() {

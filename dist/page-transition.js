@@ -13,12 +13,26 @@ export function createPaperTransition({dialog,host,homeTransition,cancelHomeTran
  return {
   cancel(){navigation.cancel();cancelHomeTransition?.();},
   async run(key,commit){
-   const animations=[];
-   const current=navigation.begin(()=>{animations.forEach(a=>a.cancel());cancelHomeTransition?.();document.body.classList.remove('is-page-turning');});
+   const animations=[];let previewing=false;
+   const clearPreview=()=>{if(!previewing)return;previewing=false;dialog.style.removeProperty('transform');dialog.classList.remove('is-page-previewing');};
+   const current=navigation.begin(()=>{animations.forEach(a=>a.cancel());clearPreview();cancelHomeTransition?.();document.body.classList.remove('is-page-turning');});
    // Only entering/leaving the installation moves a physical object.
    // Reader navigation stays short and does not replay a paper entrance.
    if(key==='home'||!dialog.open){
-    const result=homeTransition?.(key,commit);if(result)return result;
+    const enter=key!=='home'&&!dialog.open&&!reduced();
+    const reveal=async()=>{
+     if(!enter){commit();return;}
+     previewing=true;
+     dialog.classList.add('is-page-previewing');
+     dialog.style.transform='none';
+     commit();
+     // The real curved sheet already fills the view. Dissolve into its destination.
+     const animation=dialog.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out',fill:'forwards'});
+     animations.push(animation);
+     try{await animation.finished;}catch{}
+     if(current()){animation.cancel();clearPreview();}
+    };
+    const result=homeTransition?.(key,reveal);if(result)return result;
    }
    if(reduced()){commit();return true;}
    const animate=async(frames,duration)=>{
