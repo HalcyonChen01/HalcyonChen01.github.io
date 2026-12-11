@@ -28,6 +28,7 @@ export const projects = [
  {name:'Farewell Letter', field:'Unity Interactive Novel', detail:'女孩与承载外婆意识的机器人穿越未来堡垒，在一段旅程中读懂外婆留下的告别信。'},
  {name:'Macau Light Festival', field:'Urban AR', detail:'为澳门光影节制作融入节庆现场的 AR 视觉与动态内容。'},
  {name:'Shanhai Chaochuang', field:'Mobile AR', detail:'为山海潮创的潮玩 UV-R 打造手机 AR 体验：扫描实体手办唤醒角色，或把它召唤到房间里，并收集隐藏的龙年限定款。'},
+ {name:'Under the Window', field:'Code Lab', detail:'放学后的荒废教室：一个可以实时互动的像素风场景，放出金鱼、接住纸飞机，唤起教室从前的样子。'},
  {name:'After Nature', field:'VR Game', detail:'以 Sebald 的诗集为文本，在三个 VR 场景中探索人类与非人类生命之间的符号对话与共生。'},
  // Hidden while WOMI is being reworked. Remove the // to show it again.
  // {name:'WOMI', field:'Character & IP', detail:'住在蛋壳里的蜜袋鼯，用壳上的图案表达情绪，慢慢学会接纳自己。'},

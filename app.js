@@ -412,10 +412,13 @@ function keys(event) {
  else if(!drag && !projectKeychain.dragging && !event.repeat)turn(event.key==='ArrowUp'?'flip':'tear');
 }
 
+const frameEl=document.querySelector('.frame');
 function tick(now) {
  const dt=Math.min(.05,(now-(previousTime||now))/1000);
  previousTime=now;
  if(dialog.open||sceneNavigation?.active){
+  // A Code Lab scene has the GPU: leave the hidden calendar still.
+  if(!sceneNavigation?.active&&frameEl.classList.contains('is-demo-playing'))return;
   sceneNavigation?.advance(now);
   renderer.render(calendarScene,calendarCamera);sceneNavigation?.render();return;
  }

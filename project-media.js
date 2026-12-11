@@ -1835,7 +1835,230 @@ export const projectMedia = {
     }
    ]
   }
+ }, "under-the-window": {
+  "subtitle": "After school — a real-time pixel scene",
+  "about": [
+   "An abandoned classroom after school. A girl sits hugging her knees under the window while weeds push through the floor tiles. The whole scene runs live in the browser: release goldfish and she gets up to touch them, or let a paper plane drift in and she catches it, throws it back, and for a moment the room turns gold with the memory of the classroom it used to be."
+  ],
+  "contribution": "Concept, art direction, character & scene, real-time development (AI-assisted)",
+  "software": [
+   "Three.js / WebGL",
+   "Custom GLSL shaders",
+   "Codex"
+  ],
+  "demo": {
+   "src": "./labs/under-the-window/",
+   "poster": "./assets/projects/under-the-window/cover.webp",
+   "caption": "Live scene — drag to orbit, scroll to zoom",
+   "size": "about 7 MB"
+  },
+  "cover": "./assets/projects/under-the-window/cover.webp",
+  "banner": "./assets/projects/under-the-window/banner.webp",
+  "images": [
+   "./assets/projects/under-the-window/pixel.webp",
+   "./assets/projects/under-the-window/closeup.webp",
+   "./assets/projects/under-the-window/goldfish.webp",
+   "./assets/projects/under-the-window/touch-fish.webp",
+   "./assets/projects/under-the-window/plane-strip.webp",
+   "./assets/projects/under-the-window/memory.webp",
+   "./assets/projects/under-the-window/model.webp",
+   "./assets/projects/under-the-window/splat.webp",
+   "./assets/projects/under-the-window/clay-character.webp",
+   "./assets/projects/under-the-window/clay-room.webp",
+   "./assets/projects/under-the-window/rise-strip.webp",
+   "./assets/projects/under-the-window/palette.webp",
+   "./assets/projects/under-the-window/memory-palette.webp",
+   "./assets/projects/under-the-window/detail.webp",
+   "./assets/projects/under-the-window/plane.webp"
+  ],
+  "imageSizes": {
+   "./assets/projects/under-the-window/pixel.webp": [
+    1280,
+    1280
+   ],
+   "./assets/projects/under-the-window/closeup.webp": [
+    1280,
+    1280
+   ],
+   "./assets/projects/under-the-window/goldfish.webp": [
+    1280,
+    1280
+   ],
+   "./assets/projects/under-the-window/touch-fish.webp": [
+    1280,
+    640
+   ],
+   "./assets/projects/under-the-window/plane-strip.webp": [
+    2400,
+    600
+   ],
+   "./assets/projects/under-the-window/memory.webp": [
+    1280,
+    1280
+   ],
+   "./assets/projects/under-the-window/model.webp": [
+    960,
+    960
+   ],
+   "./assets/projects/under-the-window/splat.webp": [
+    960,
+    960
+   ],
+   "./assets/projects/under-the-window/clay-character.webp": [
+    1166,
+    729
+   ],
+   "./assets/projects/under-the-window/clay-room.webp": [
+    1166,
+    729
+   ],
+   "./assets/projects/under-the-window/rise-strip.webp": [
+    1280,
+    640
+   ],
+   "./assets/projects/under-the-window/palette.webp": [
+    1280,
+    640
+   ],
+   "./assets/projects/under-the-window/memory-palette.webp": [
+    1280,
+    640
+   ],
+   "./assets/projects/under-the-window/detail.webp": [
+    1280,
+    1280
+   ],
+   "./assets/projects/under-the-window/plane.webp": [
+    1280,
+    1280
+   ]
+  },
+  "captions": {
+   "./assets/projects/under-the-window/pixel.webp": "Final pixel render",
+   "./assets/projects/under-the-window/closeup.webp": "Close-up camera, following her as she moves",
+   "./assets/projects/under-the-window/model.webp": "Model",
+   "./assets/projects/under-the-window/splat.webp": "Lit point splats",
+   "./assets/projects/under-the-window/clay-character.webp": "Clay pass of the character",
+   "./assets/projects/under-the-window/clay-room.webp": "Clay pass of the classroom",
+   "./assets/projects/under-the-window/rise-strip.webp": "Leaning in, pushing off the knee, rising, standing",
+   "./assets/projects/under-the-window/palette.webp": "Dusk palette comparison",
+   "./assets/projects/under-the-window/memory-palette.webp": "Orange-gold memory palette",
+   "./assets/projects/under-the-window/touch-fish.webp": "She steps over and reaches for the fish",
+   "./assets/projects/under-the-window/plane-strip.webp": "Holding the plane, the golden memory, and back to the present"
+  },
+  "galleryRows": [
+   [
+    "./assets/projects/under-the-window/pixel.webp",
+    "./assets/projects/under-the-window/closeup.webp"
+   ]
+  ],
+  "links": [],
+  "interaction": {
+   "eyebrow": "Interaction",
+   "title": "Three small events",
+   "intro": "Nothing is scripted to start on its own. Each event waits for the visitor, and the girl reacts in her own time.",
+   "controls": [
+    {
+     "icon": "drag",
+     "verb": "Drag",
+     "text": "Orbit the classroom"
+    },
+    {
+     "icon": "explore",
+     "verb": "Scroll",
+     "text": "Zoom towards the cursor"
+    },
+    {
+     "icon": "click",
+     "verb": "Click",
+     "text": "Release goldfish into the room"
+    },
+    {
+     "icon": "eye",
+     "verb": "Cameras",
+     "text": "Wide, close-up and desks"
+    }
+   ],
+   "steps": [
+    {
+     "title": "Goldfish",
+     "text": "Click to release goldfish. After five, she notices them, gets up and reaches out to touch one.",
+     "media": "./assets/projects/under-the-window/goldfish.webp"
+    },
+    {
+     "title": "Paper plane",
+     "text": "A paper plane drifts in through the window. She picks it up, looks at it, and throws it back out.",
+     "media": "./assets/projects/under-the-window/plane.webp"
+    },
+    {
+     "title": "Golden memory",
+     "text": "Where the plane flies, the room turns gold and the classroom it used to be appears for a moment.",
+     "media": "./assets/projects/under-the-window/memory.webp"
+    }
+   ]
+  },
+  "chapters": [
+   {
+    "eyebrow": "Motion",
+    "title": "Moments in motion",
+    "text": "Her movements are keyed by hand on a custom rig, and the scene's colour follows the story: cool dusk, a flash of gold, then quiet again.",
+    "rows": [
+     [
+      "./assets/projects/under-the-window/plane-strip.webp"
+     ],
+     [
+      "./assets/projects/under-the-window/touch-fish.webp"
+     ],
+     [
+      "./assets/projects/under-the-window/rise-strip.webp"
+     ]
+    ]
+   }
+  ],
+  "process": {
+   "eyebrow": "Process",
+   "title": "From model to pixels",
+   "steps": [
+    {
+     "title": "Clay passes",
+     "tools": "Modelling",
+     "text": "The girl and the classroom were blocked out first as untextured clay, to settle the pose, the broken walls and the light through the window.",
+     "rows": [
+      [
+       "./assets/projects/under-the-window/clay-character.webp",
+       "./assets/projects/under-the-window/clay-room.webp"
+      ]
+     ]
+    },
+    {
+     "title": "Model, splats, pixels",
+     "tools": "Three.js · GLSL",
+     "text": "The scene is baked into about 560,000 coloured points. They are lit like soft splats, then drawn at low resolution and snapped to a fixed palette with ordered dithering, so every frame reads as pixel art.",
+     "rows": [
+      [
+       "./assets/projects/under-the-window/model.webp",
+       "./assets/projects/under-the-window/splat.webp",
+       "./assets/projects/under-the-window/pixel.webp"
+      ]
+     ]
+    },
+    {
+     "title": "Colour",
+     "tools": "Palette",
+     "text": "Two palettes share the room: cool dusk for the present, and a warm orange-gold that only appears in the memory.",
+     "rows": [
+      [
+       "./assets/projects/under-the-window/palette.webp"
+      ],
+      [
+       "./assets/projects/under-the-window/memory-palette.webp"
+      ]
+     ]
+    }
+   ]
+  }
  },
+
  "award-siggraph": {
   "kind": "award",
   "date": "2026-12",

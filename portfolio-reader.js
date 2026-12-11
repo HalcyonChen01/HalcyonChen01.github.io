@@ -16,6 +16,7 @@ const identity={
  'WOMI':['womi','motion','Character & IP design'],
  'Alp':['alp','interactive','Interactive installation · Motion'],
  'Farewell Letter':['farewell-letter','interactive','Interactive novel · Unity'],
+ 'Under the Window':['under-the-window','code-lab','Real-time pixel scene · Three.js'],
  'After Nature':['after-nature','interactive','VR game · Unreal Engine'],
  'Goldfish':['goldfish','motion','3D visual · Motion'],
  'Female Same-Sex Hatred':['female-same-sex-hatred','motion','3D animation · Installation'],

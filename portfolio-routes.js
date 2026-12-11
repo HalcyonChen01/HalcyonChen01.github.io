@@ -16,5 +16,5 @@ export function resolvePortfolioRoute(path,records){
 }
 
 export function portfolioPaths(records){
- return ['/','/about',...['works','archive'].flatMap(scope=>(scope==='works'?['all',...new Set(records.filter(p=>p.scope===scope).map(p=>p.category)),'code-lab']:['all',...new Set(records.filter(p=>p.scope===scope).map(p=>p.kind).filter(Boolean))]).map(category=>collectionPath(scope,category))),...records.filter(p=>p.scope==='works').map(p=>projectPath(p.id))];
+ return ['/','/about',...['works','archive'].flatMap(scope=>(scope==='works'?[...new Set(['all',...records.filter(p=>p.scope===scope).map(p=>p.category),'code-lab'])]:['all',...new Set(records.filter(p=>p.scope===scope).map(p=>p.kind).filter(Boolean))]).map(category=>collectionPath(scope,category))),...records.filter(p=>p.scope==='works').map(p=>projectPath(p.id))];
 }

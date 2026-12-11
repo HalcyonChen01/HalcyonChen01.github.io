@@ -34,6 +34,15 @@ function filmHTML(p){
  </figure>`;
 }
 
+// Live real-time scene (Code Lab): nothing is downloaded until the visitor presses play.
+function demoHTML(p){
+ const d=p.demo;if(!d)return '';
+ return `<figure class="story-film story-demo" data-scroll-reveal>
+  <div class="story-film-frame"><button type="button" class="story-film-play" data-demo-play="${escape(d.src)}" data-film-title="${escape(p.name)}" aria-label="Play the ${escape(p.name)} live scene">${d.poster?`<img src="${escape(d.poster)}" alt="" loading="lazy" decoding="async">`:''}<span class="story-film-icon" aria-hidden="true"></span><span class="story-demo-label">Play the live scene${d.size?` · ${escape(d.size)}`:''}</span></button></div>
+  <figcaption><span>${escape(d.caption??'Live scene')}</span><a href="${escape(d.src)}" target="_blank" rel="noopener">Open full screen ↗</a></figcaption>
+ </figure>`;
+}
+
 // Narrative chapters: a short heading block followed by full-width stills and loops.
 function chaptersHTML(p){
  if(!p.chapters?.length)return '';
@@ -95,7 +104,7 @@ export function projectDetailHTML(project,category){
     <section class="story-facts">${software.length?`<div><h3>Software</h3><p>${software.map(escape).join('<br>')}</p></div>`:''}<div><h3>Category</h3><p>${escape(category)}</p></div></section>
     ${p.contribution||p.links.length?`<section class="story-credits">${p.contribution?`<div><h3>Role</h3><p>${escape(p.contribution)}</p></div>`:''}${p.links.length?`<div><h3>Links</h3>${p.links.map((url,i)=>`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(p.linkLabels?.[i]??'Watch project film'+(p.links.length>1?' '+(i+1):''))}</a>`).join('')}</div>`:''}</section>`:''}
    </div>
-   <div class="story-media">${filmHTML(p)}${p.galleryRows?galleryHTML(p):p.images.map((url,i)=>`<figure data-scroll-reveal><a href="${escape(url)}" target="_blank" rel="noopener" aria-label="Open ${escape(p.name)} image ${i+1} at full size"><img src="${escape(url)}" alt="${escape(p.name)} — project image ${i+1}" ${p.imageSizes?.[url]?`width="${p.imageSizes[url][0]}" height="${p.imageSizes[url][1]}"`:""} loading="lazy" decoding="async"></a></figure>`).join('')}${interactionHTML(p)}${chaptersHTML(p)}${videos.map((video,i)=>`<figure data-scroll-reveal><video controls playsinline preload="metadata"${video.poster?` poster="${escape(video.poster)}"`:''} aria-label="${escape(p.name)} — project video ${i+1}"><source src="${escape(video.src)}">Your browser does not support this video.</video></figure>`).join('')}${processHTML(p)}${exhibitionsHTML(p)}</div>
+   <div class="story-media">${demoHTML(p)}${filmHTML(p)}${p.galleryRows?galleryHTML(p):p.images.map((url,i)=>`<figure data-scroll-reveal><a href="${escape(url)}" target="_blank" rel="noopener" aria-label="Open ${escape(p.name)} image ${i+1} at full size"><img src="${escape(url)}" alt="${escape(p.name)} — project image ${i+1}" ${p.imageSizes?.[url]?`width="${p.imageSizes[url][0]}" height="${p.imageSizes[url][1]}"`:""} loading="lazy" decoding="async"></a></figure>`).join('')}${interactionHTML(p)}${chaptersHTML(p)}${videos.map((video,i)=>`<figure data-scroll-reveal><video controls playsinline preload="metadata"${video.poster?` poster="${escape(video.poster)}"`:''} aria-label="${escape(p.name)} — project video ${i+1}"><source src="${escape(video.src)}">Your browser does not support this video.</video></figure>`).join('')}${processHTML(p)}${exhibitionsHTML(p)}</div>
    <div class="reader-end"><button data-reader-back>Back to Project</button></div>
   </div>
  </article>`;
@@ -118,6 +127,13 @@ export function mountProjectReveals(section,scrollRoot){
  const stopMotion=()=>{section.classList.remove('story-motion');section.style.removeProperty('--banner-shift');scrollRoot.removeEventListener('scroll',onScroll);cancelAnimationFrame(frame);frame=0;};
  const onReduce=()=>{if(reduced.matches){showAll();stopMotion();}};reduced.addEventListener?.('change',onReduce);
  const onFilm=event=>{
+  const demo=event.target.closest?.('[data-demo-play]');
+  if(demo){
+   // Same-origin scene only; the home calendar stops rendering while it runs.
+   const src=new URL(demo.dataset.demoPlay,document.baseURI);if(src.origin!==location.origin)return;
+   const frame=document.createElement('iframe');frame.src=src.href;frame.title=`${demo.dataset.filmTitle} — live scene`;frame.allow='fullscreen';
+   demo.replaceWith(frame);document.querySelector('.frame')?.classList.add('is-demo-playing');frame.focus();return;
+  }
   const button=event.target.closest?.('[data-film-play]');if(!button)return;
   const frame=document.createElement('iframe');
   const src=new URL(button.dataset.filmPlay);if(!['www.youtube-nocookie.com','vimeo.com','player.vimeo.com'].includes(src.hostname))return;
@@ -126,5 +142,5 @@ export function mountProjectReveals(section,scrollRoot){
   button.replaceWith(frame);frame.focus();
  };
  section.addEventListener('click',onFilm);
- return ()=>{showAll();stopMotion();reduced.removeEventListener?.('change',onReduce);section.removeEventListener('click',onFilm);section.querySelectorAll('video').forEach(video=>video.pause());section.querySelectorAll('.story-film iframe').forEach(frame=>frame.remove());};
+ return ()=>{showAll();stopMotion();reduced.removeEventListener?.('change',onReduce);section.removeEventListener('click',onFilm);section.querySelectorAll('video').forEach(video=>video.pause());section.querySelectorAll('.story-film iframe').forEach(frame=>frame.remove());document.querySelector('.frame')?.classList.remove('is-demo-playing');};
 }
