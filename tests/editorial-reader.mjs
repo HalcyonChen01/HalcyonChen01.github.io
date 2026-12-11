@@ -10,7 +10,7 @@ for(const original of [...projects,...archive]){
  const p=records.find(p=>p.name===original.name);
  assert.equal(p.detail,original.detail);assert.equal(p.field,original.field);
  assert.equal(p.scope,projects.includes(original)?'works':'archive');
- assert.ok(['ar','interactive','motion'].includes(p.category));
+ assert.ok(['ar','interactive','motion','code-lab'].includes(p.category));
  for(const image of [p.cover,...p.images].filter(Boolean)){
   assert.ok(image.startsWith('./assets/projects/'));
   assert.ok(fs.statSync(new URL('../dist/'+image.slice(2),import.meta.url)).size>5000,image);
@@ -20,6 +20,7 @@ for(const original of [...projects,...archive]){
 assert.deepEqual(records.filter(p=>p.scope==='works'&&p.category==='interactive').map(p=>p.name),['Into the Thangka','Alp','Farewell Letter','After Nature']);
 assert.equal(records.filter(p=>p.scope==='works'&&p.category==='ar').length,4);
 assert.equal(records.filter(p=>p.scope==='archive').length,10);
+assert.deepEqual(records.filter(p=>p.scope==='works'&&p.category==='code-lab').map(p=>p.name),['Under the Window']);
 assert.deepEqual(records.filter(p=>p.scope==='works').slice(0,3).map(p=>p.name),['Into the Thangka','AR Panda House','AR Elephant Valley']);
 assert.equal(sections.length,6);
 // Source changes must not alter the physics or topology of the existing sheets.

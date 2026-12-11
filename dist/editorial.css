@@ -352,9 +352,9 @@ dialog.is-page-previewing::backdrop{background:transparent;backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){.reader-projects :is(.reader-heading h2,.reader-tools:before,.project-card,.project-cover,.project-cover img){animation:none}.reader-projects .project-cover img,.reader-projects .project-caption:after,.reader-projects .project-caption strong,.reader-projects .reader-filters button:after{transition:none}}
 
 /* Elephant Valley & After Nature: spaced media rows; banner framed on the elephant's eyes */
-.project-story:is([data-project-id="elephant"],[data-project-id="after-nature"],[data-project-id="panda"],[data-project-id="macau"],[data-project-id="uvr"]) .story-media-row{display:grid;grid-template-columns:var(--media-columns);gap:24px;width:100%;align-items:start}
-.project-story:is([data-project-id="elephant"],[data-project-id="after-nature"],[data-project-id="panda"],[data-project-id="macau"],[data-project-id="uvr"]) .story-media-row>figure{max-width:none;min-width:0}
-@media(max-width:650px){.project-story:is([data-project-id="elephant"],[data-project-id="after-nature"],[data-project-id="panda"],[data-project-id="macau"],[data-project-id="uvr"]) .story-media-row{gap:12px}}
+.project-story:is([data-project-id="elephant"],[data-project-id="after-nature"],[data-project-id="panda"],[data-project-id="macau"],[data-project-id="uvr"],[data-project-id="under-the-window"]) .story-media-row{display:grid;grid-template-columns:var(--media-columns);gap:24px;width:100%;align-items:start}
+.project-story:is([data-project-id="elephant"],[data-project-id="after-nature"],[data-project-id="panda"],[data-project-id="macau"],[data-project-id="uvr"],[data-project-id="under-the-window"]) .story-media-row>figure{max-width:none;min-width:0}
+@media(max-width:650px){.project-story:is([data-project-id="elephant"],[data-project-id="after-nature"],[data-project-id="panda"],[data-project-id="macau"],[data-project-id="uvr"],[data-project-id="under-the-window"]) .story-media-row{gap:12px}}
 .project-story[data-project-id="elephant"] .story-banner>img{object-position:50% 18%}
 /* Macau: phone-portrait media */
 .project-story[data-project-id="macau"] .story-flow-step img{aspect-ratio:540/750}
@@ -409,3 +409,13 @@ dialog.is-page-previewing::backdrop{background:transparent;backdrop-filter:none}
 .contact-card-copy:hover{background:#1d3a40;color:#f6f7f3}
 @keyframes contact-card-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.contact-card{animation:none}}
+/* Code Lab live scene: square stage, label under the play button */
+.project-story .story-demo{max-width:880px}
+.project-story .story-demo .story-film-frame{aspect-ratio:1/1.12;background:#333541}
+.project-story .story-demo-label{position:absolute;left:50%;top:calc(50% + 60px);transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:#fffd;color:#172c30;font:13px Arial,sans-serif;white-space:nowrap}
+.project-story .story-demo .story-film-play img{image-rendering:pixelated}
+@media(max-width:650px){.project-story .story-demo .story-film-frame{aspect-ratio:1/1.3}.project-story .story-demo-label{top:calc(50% + 44px)}}
+.project-story[data-project-id="under-the-window"] .story-flow-step img{aspect-ratio:1/1;image-rendering:pixelated}
+.project-story[data-project-id="under-the-window"] .story-media img{image-rendering:pixelated}
+.project-story[data-project-id="under-the-window"] .story-media>.story-media-row{max-width:1100px;margin-inline:auto}
+.project-story[data-project-id="under-the-window"] .story-chapter .story-media-row,.project-story[data-project-id="under-the-window"] .story-chapter figure{max-width:1100px;margin-inline:auto}

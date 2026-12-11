@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Under the Window — live scene</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;color:#e1dfce;background:#333541;font:13px/1.4 Arial,sans-serif;display:flex;flex-direction:column}
+.stage{flex:1;min-height:0;display:grid;place-items:center;padding:12px 12px 0}
+canvas{display:block;height:100%;max-height:100%;max-width:100%;aspect-ratio:1/1;image-rendering:pixelated;touch-action:none;cursor:grab}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid #454756}
+button{background:transparent;border:1px solid #5d6070;color:inherit;padding:7px 12px;border-radius:999px;font:inherit;cursor:pointer}
+button:hover{border-color:#d9c995}button[aria-pressed=true]{background:#d9c995;border-color:#d9c995;color:#17211e}
+.sep{width:1px;height:20px;background:#454756;margin:0 4px}
+label{display:flex;align-items:center;gap:8px;margin-left:auto;color:#a8b1a3}input{accent-color:#d5c590;width:110px}
+#status{min-height:1.4em;margin:0;padding:0 14px 12px;color:#a8b1a3}
+</style>
+<div class="stage"><canvas width="640" height="640" aria-label="An abandoned classroom. Drag to orbit, scroll to zoom."></canvas></div>
+<div class="bar"><button id="fish" aria-pressed="false" title="Then click the classroom to release goldfish">Goldfish</button><button id="plane" aria-pressed="false" title="A paper plane drifts in">Paper plane</button><span class="sep"></span><button data-shot="0" aria-pressed="true">Wide</button><button data-shot="1">Close-up</button><button data-shot="2">Desks</button><label>Light <input type="range" min="-90" max="90" value="-35" aria-label="Window light direction"></label></div>
+<p id="status" role="status">Drag to orbit · scroll to zoom</p>
+<script src="three.min.js"></script><script src="character-data.js"></script><script src="character.js"></script><script src="posed-assets.js"></script><script src="wind-garden.js"></script><script src="room-assets.js"></script><script src="classroom-bake.js"></script><script src="decode-bake.js"></script><script src="rig-data.js"></script><script src="pose-rig.js"></script><script src="actor-timeline.js"></script><script src="goldfish.js"></script><script src="paper-plane-motion.js"></script><script src="paper-plane-timeline.js"></script><script src="paper-plane.js"></script><script src="scene.js"></script></html>
