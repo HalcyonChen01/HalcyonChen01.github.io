@@ -1863,13 +1863,14 @@ export const projectMedia = {
    "./assets/projects/under-the-window/catch.webp",
    "./assets/projects/under-the-window/touch-fish.webp",
    "./assets/projects/under-the-window/plane-strip.webp",
-   "./assets/projects/under-the-window/rise-strip.webp",
    "./assets/projects/under-the-window/clay-character.webp",
    "./assets/projects/under-the-window/clay-room.webp",
    "./assets/projects/under-the-window/model.webp",
    "./assets/projects/under-the-window/splat.webp",
    "./assets/projects/under-the-window/palette.webp",
-   "./assets/projects/under-the-window/memory-palette.webp"
+   "./assets/projects/under-the-window/memory-palette.webp",
+   "./assets/projects/under-the-window/fish-near.webp",
+   "./assets/projects/under-the-window/fish-room.webp"
   ],
   "imageSizes": {
    "./assets/projects/under-the-window/pixel.webp": [
@@ -1904,10 +1905,6 @@ export const projectMedia = {
     2400,
     600
    ],
-   "./assets/projects/under-the-window/rise-strip.webp": [
-    1280,
-    640
-   ],
    "./assets/projects/under-the-window/clay-character.webp": [
     1166,
     729
@@ -1931,6 +1928,14 @@ export const projectMedia = {
    "./assets/projects/under-the-window/memory-palette.webp": [
     1280,
     640
+   ],
+   "./assets/projects/under-the-window/fish-near.webp": [
+    1100,
+    1100
+   ],
+   "./assets/projects/under-the-window/fish-room.webp": [
+    1100,
+    1100
    ]
   },
   "captions": {
@@ -1940,12 +1945,13 @@ export const projectMedia = {
    "./assets/projects/under-the-window/splat.webp": "Lit point splats",
    "./assets/projects/under-the-window/clay-character.webp": "Clay pass of the character",
    "./assets/projects/under-the-window/clay-room.webp": "Clay pass of the classroom",
-   "./assets/projects/under-the-window/rise-strip.webp": "Leaning in, pushing off the knee, rising, standing",
    "./assets/projects/under-the-window/palette.webp": "Dusk palette comparison",
    "./assets/projects/under-the-window/memory-palette.webp": "Orange-gold memory palette",
    "./assets/projects/under-the-window/touch-fish.webp": "Standing among the fish",
    "./assets/projects/under-the-window/plane-strip.webp": "The plane, the golden classroom, and back to the present",
-   "./assets/projects/under-the-window/catch.webp": "She cups a goldfish in her hands"
+   "./assets/projects/under-the-window/catch.webp": "She cups a goldfish in her hands",
+   "./assets/projects/under-the-window/fish-near.webp": "Goldfish drift past her",
+   "./assets/projects/under-the-window/fish-room.webp": "Glowing goldfish in the classroom"
   },
   "galleryRows": [
    [
@@ -2009,10 +2015,11 @@ export const projectMedia = {
       "./assets/projects/under-the-window/touch-fish.webp"
      ],
      [
-      "./assets/projects/under-the-window/plane-strip.webp"
+      "./assets/projects/under-the-window/fish-near.webp",
+      "./assets/projects/under-the-window/fish-room.webp"
      ],
      [
-      "./assets/projects/under-the-window/rise-strip.webp"
+      "./assets/projects/under-the-window/plane-strip.webp"
      ]
     ]
    }
