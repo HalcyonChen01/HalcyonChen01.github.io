@@ -264,7 +264,9 @@ canvas.onpointerup=e=>{
  }anchor=null;
 };
 canvas.onpointercancel=()=>anchor=null;
+const embedded=window.parent!==window;
 canvas.addEventListener('wheel',event=>{
+ if(embedded&&!event.ctrlKey&&!event.metaKey)return;
  event.preventDefault();
  const rect=canvas.getBoundingClientRect();
  const pointer=new T.Vector2(
