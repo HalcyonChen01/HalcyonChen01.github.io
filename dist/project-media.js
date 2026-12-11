@@ -1848,8 +1848,8 @@ export const projectMedia = {
   ],
   "demo": {
    "src": "./labs/under-the-window/",
-   "poster": "./assets/projects/under-the-window/cover.webp",
-   "caption": "Live scene — drag to orbit, scroll to zoom",
+   "poster": "./assets/projects/under-the-window/pixel.webp",
+   "caption": "Live scene — drag to orbit, Ctrl + scroll to zoom",
    "size": "about 7 MB"
   },
   "cover": "./assets/projects/under-the-window/cover.webp",
@@ -1857,52 +1857,56 @@ export const projectMedia = {
   "images": [
    "./assets/projects/under-the-window/pixel.webp",
    "./assets/projects/under-the-window/closeup.webp",
-   "./assets/projects/under-the-window/goldfish.webp",
+   "./assets/projects/under-the-window/goldfish-loop.webp",
+   "./assets/projects/under-the-window/plane-loop.webp",
+   "./assets/projects/under-the-window/memory-loop.webp",
+   "./assets/projects/under-the-window/catch.webp",
    "./assets/projects/under-the-window/touch-fish.webp",
    "./assets/projects/under-the-window/plane-strip.webp",
-   "./assets/projects/under-the-window/memory.webp",
-   "./assets/projects/under-the-window/model.webp",
-   "./assets/projects/under-the-window/splat.webp",
+   "./assets/projects/under-the-window/rise-strip.webp",
    "./assets/projects/under-the-window/clay-character.webp",
    "./assets/projects/under-the-window/clay-room.webp",
-   "./assets/projects/under-the-window/rise-strip.webp",
+   "./assets/projects/under-the-window/model.webp",
+   "./assets/projects/under-the-window/splat.webp",
    "./assets/projects/under-the-window/palette.webp",
-   "./assets/projects/under-the-window/memory-palette.webp",
-   "./assets/projects/under-the-window/detail.webp",
-   "./assets/projects/under-the-window/plane.webp"
+   "./assets/projects/under-the-window/memory-palette.webp"
   ],
   "imageSizes": {
    "./assets/projects/under-the-window/pixel.webp": [
-    1280,
-    1280
+    1100,
+    1100
    ],
    "./assets/projects/under-the-window/closeup.webp": [
-    1280,
-    1280
+    1100,
+    1100
    ],
-   "./assets/projects/under-the-window/goldfish.webp": [
-    1280,
-    1280
+   "./assets/projects/under-the-window/goldfish-loop.webp": [
+    600,
+    600
+   ],
+   "./assets/projects/under-the-window/plane-loop.webp": [
+    600,
+    600
+   ],
+   "./assets/projects/under-the-window/memory-loop.webp": [
+    600,
+    600
+   ],
+   "./assets/projects/under-the-window/catch.webp": [
+    1100,
+    1100
    ],
    "./assets/projects/under-the-window/touch-fish.webp": [
-    1280,
-    640
+    1100,
+    1100
    ],
    "./assets/projects/under-the-window/plane-strip.webp": [
     2400,
     600
    ],
-   "./assets/projects/under-the-window/memory.webp": [
+   "./assets/projects/under-the-window/rise-strip.webp": [
     1280,
-    1280
-   ],
-   "./assets/projects/under-the-window/model.webp": [
-    960,
-    960
-   ],
-   "./assets/projects/under-the-window/splat.webp": [
-    960,
-    960
+    640
    ],
    "./assets/projects/under-the-window/clay-character.webp": [
     1166,
@@ -1912,9 +1916,13 @@ export const projectMedia = {
     1166,
     729
    ],
-   "./assets/projects/under-the-window/rise-strip.webp": [
-    1280,
-    640
+   "./assets/projects/under-the-window/model.webp": [
+    960,
+    960
+   ],
+   "./assets/projects/under-the-window/splat.webp": [
+    960,
+    960
    ],
    "./assets/projects/under-the-window/palette.webp": [
     1280,
@@ -1923,19 +1931,11 @@ export const projectMedia = {
    "./assets/projects/under-the-window/memory-palette.webp": [
     1280,
     640
-   ],
-   "./assets/projects/under-the-window/detail.webp": [
-    1280,
-    1280
-   ],
-   "./assets/projects/under-the-window/plane.webp": [
-    1280,
-    1280
    ]
   },
   "captions": {
    "./assets/projects/under-the-window/pixel.webp": "Final pixel render",
-   "./assets/projects/under-the-window/closeup.webp": "Close-up camera, following her as she moves",
+   "./assets/projects/under-the-window/closeup.webp": "Close-up camera",
    "./assets/projects/under-the-window/model.webp": "Model",
    "./assets/projects/under-the-window/splat.webp": "Lit point splats",
    "./assets/projects/under-the-window/clay-character.webp": "Clay pass of the character",
@@ -1943,8 +1943,9 @@ export const projectMedia = {
    "./assets/projects/under-the-window/rise-strip.webp": "Leaning in, pushing off the knee, rising, standing",
    "./assets/projects/under-the-window/palette.webp": "Dusk palette comparison",
    "./assets/projects/under-the-window/memory-palette.webp": "Orange-gold memory palette",
-   "./assets/projects/under-the-window/touch-fish.webp": "She steps over and reaches for the fish",
-   "./assets/projects/under-the-window/plane-strip.webp": "Holding the plane, the golden memory, and back to the present"
+   "./assets/projects/under-the-window/touch-fish.webp": "Standing among the fish",
+   "./assets/projects/under-the-window/plane-strip.webp": "The plane, the golden classroom, and back to the present",
+   "./assets/projects/under-the-window/catch.webp": "She cups a goldfish in her hands"
   },
   "galleryRows": [
    [
@@ -1965,7 +1966,7 @@ export const projectMedia = {
     },
     {
      "icon": "explore",
-     "verb": "Scroll",
+     "verb": "Ctrl + scroll",
      "text": "Zoom towards the cursor"
     },
     {
@@ -1982,18 +1983,18 @@ export const projectMedia = {
    "steps": [
     {
      "title": "Goldfish",
-     "text": "Click to release goldfish. After five, she notices them, gets up and reaches out to touch one.",
-     "media": "./assets/projects/under-the-window/goldfish.webp"
+     "text": "Click to release glowing goldfish. After five, she notices them, gets up and reaches out to catch one.",
+     "media": "./assets/projects/under-the-window/goldfish-loop.webp"
     },
     {
      "title": "Paper plane",
      "text": "A paper plane drifts in through the window. She picks it up, looks at it, and throws it back out.",
-     "media": "./assets/projects/under-the-window/plane.webp"
+     "media": "./assets/projects/under-the-window/plane-loop.webp"
     },
     {
      "title": "Golden memory",
-     "text": "Where the plane flies, the room turns gold and the classroom it used to be appears for a moment.",
-     "media": "./assets/projects/under-the-window/memory.webp"
+     "text": "Where the plane flies, rows of golden desks, flowers and the old blackboard rise from the floor, then fade away.",
+     "media": "./assets/projects/under-the-window/memory-loop.webp"
     }
    ]
   },
@@ -2004,10 +2005,11 @@ export const projectMedia = {
     "text": "Her movements are keyed by hand on a custom rig, and the scene's colour follows the story: cool dusk, a flash of gold, then quiet again.",
     "rows": [
      [
-      "./assets/projects/under-the-window/plane-strip.webp"
+      "./assets/projects/under-the-window/catch.webp",
+      "./assets/projects/under-the-window/touch-fish.webp"
      ],
      [
-      "./assets/projects/under-the-window/touch-fish.webp"
+      "./assets/projects/under-the-window/plane-strip.webp"
      ],
      [
       "./assets/projects/under-the-window/rise-strip.webp"
@@ -2056,6 +2058,11 @@ export const projectMedia = {
      ]
     }
    ]
+  },
+  "animatedImages": {
+   "./assets/projects/under-the-window/goldfish-loop.webp": "./assets/projects/under-the-window/goldfish-loop-poster.webp",
+   "./assets/projects/under-the-window/plane-loop.webp": "./assets/projects/under-the-window/plane-loop-poster.webp",
+   "./assets/projects/under-the-window/memory-loop.webp": "./assets/projects/under-the-window/memory-loop-poster.webp"
   }
  },
 

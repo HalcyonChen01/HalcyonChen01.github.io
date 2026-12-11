@@ -410,12 +410,12 @@ dialog.is-page-previewing::backdrop{background:transparent;backdrop-filter:none}
 @keyframes contact-card-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.contact-card{animation:none}}
 /* Code Lab live scene: square stage, label under the play button */
-.project-story .story-demo{max-width:880px}
+/* Fits one screen so the scene's control bar is always visible. */
+.project-story .story-demo{max-width:min(880px,calc((100vh - 120px)/1.12))}
 .project-story .story-demo .story-film-frame{aspect-ratio:1/1.12;background:#333541}
 .project-story .story-demo-label{position:absolute;left:50%;top:calc(50% + 60px);transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:#fffd;color:#172c30;font:13px Arial,sans-serif;white-space:nowrap}
-.project-story .story-demo .story-film-play img{image-rendering:pixelated}
+
 @media(max-width:650px){.project-story .story-demo .story-film-frame{aspect-ratio:1/1.3}.project-story .story-demo-label{top:calc(50% + 44px)}}
-.project-story[data-project-id="under-the-window"] .story-flow-step img{aspect-ratio:1/1;image-rendering:pixelated}
-.project-story[data-project-id="under-the-window"] .story-media img{image-rendering:pixelated}
+.project-story[data-project-id="under-the-window"] .story-flow-step img{aspect-ratio:1/1}
 .project-story[data-project-id="under-the-window"] .story-media>.story-media-row{max-width:1100px;margin-inline:auto}
 .project-story[data-project-id="under-the-window"] .story-chapter .story-media-row,.project-story[data-project-id="under-the-window"] .story-chapter figure{max-width:1100px;margin-inline:auto}

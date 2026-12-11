@@ -132,7 +132,7 @@ export function mountProjectReveals(section,scrollRoot){
    // Same-origin scene only; the home calendar stops rendering while it runs.
    const src=new URL(demo.dataset.demoPlay,document.baseURI);if(src.origin!==location.origin)return;
    const frame=document.createElement('iframe');frame.src=src.href;frame.title=`${demo.dataset.filmTitle} — live scene`;frame.allow='fullscreen';
-   demo.replaceWith(frame);document.querySelector('.frame')?.classList.add('is-demo-playing');frame.focus();return;
+   demo.replaceWith(frame);document.querySelector('.frame')?.classList.add('is-demo-playing');frame.closest('figure')?.scrollIntoView({block:'center',behavior:'smooth'});frame.focus({preventScroll:true});return;
   }
   const button=event.target.closest?.('[data-film-play]');if(!button)return;
   const frame=document.createElement('iframe');
