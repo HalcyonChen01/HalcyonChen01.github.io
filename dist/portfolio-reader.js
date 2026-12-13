@@ -1,6 +1,7 @@
 import {createPaperTransition} from './page-transition.js';
 import {prepareAboutEntrance} from './about-motion.js';
 import {projectDetailHTML,mountProjectReveals} from './project-detail.js';
+import {createProjectMotion} from './project-motion.js';
 import {projectMedia} from './project-media.js';
 import {entryPageKey} from './scene-navigation.js';
 import {collectionPath,projectPath,resolvePortfolioRoute} from './portfolio-routes.js';
@@ -41,6 +42,9 @@ const archiveListHTML=items=>`<div class="archive-list">${[...items].sort((a,b)=
  <div class="archive-media">${(p.archiveImages??p.images).slice(0,3).map(url=>`<figure><img src="${escape(url)}" alt="${escape(p.name)}" loading="lazy" decoding="async"></figure>`).join('')}</div></div></div>
 </article>`).join('')}</div><figure class="archive-preview" aria-hidden="true"><img alt=""></figure>`;
 
+// Short, light loops played over a cover on hover.
+const coverLoops=new Set(['thangka','panda','elephant','goldfish','sonder','alp','farewell-letter','under-the-window','after-nature','female-same-sex-hatred','macau','uvr']);
+
 export function makeProjectRecords(projects,archive) {
  return [...projects.map(p=>({...p,scope:'works'})),...archive.map(p=>({...p,scope:'archive'}))].map(p=>{
   const [id,category,contribution]=identity[p.name];
@@ -52,8 +56,9 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
  const records=makeProjectRecords(projects,archive);
  const state={scope:'works',category:'all',scroll:0,detail:null};
  const transition=createPaperTransition({dialog,host,homeTransition,cancelHomeTransition});
+ const motion=createProjectMotion({dialog,host});
  const homeTitle='Peiyu Chen — A little collection';let restoring=false,aboutEntrance=null,stopReveals=null;
- const stopContent=()=>{aboutEntrance?.cancel();aboutEntrance=null;stopReveals?.();stopReveals=null;};
+ const stopContent=()=>{motion.unmount();aboutEntrance?.cancel();aboutEntrance=null;stopReveals?.();stopReveals=null;};
  const routeTo=path=>{
   if(!restoring&&(location.pathname.replace(/\/$/,'')||'/')!==path)history.pushState({portfolio:true},'',path);
   const route=resolvePortfolioRoute(path,records);
@@ -63,24 +68,26 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
  };
  const show=()=>{
   document.querySelector('.frame').classList.add('is-reading');
-  if(!dialog.open)dialog.showModal();
+  // Start on the heading, not on the Home icon, which would otherwise show a focus frame.
+  if(!dialog.open){dialog.showModal();focusHeading();}
   dialog.scrollTop=0;
  };
- const focusHeading=()=>host.querySelector('h2')?.focus({preventScroll:true});
+ // The About heading is still hidden when its entrance starts; the page itself takes the focus then.
+ const focusHeading=()=>{const h=host.querySelector('h2');h?.focus({preventScroll:true});if(document.activeElement!==h){host.tabIndex=-1;host.focus({preventScroll:true});}};
  const collectionHTML=()=>{
-  const pool=records.filter(p=>p.scope===state.scope),items=pool.filter(p=>state.category==='all'||(state.scope==='works'?p.category:p.kind)===state.category);
+  const pool=records.filter(p=>p.scope===state.scope),items=state.scope==='works'?pool:pool.filter(p=>state.category==='all'||p.kind===state.category);
   const isProject=state.scope==='works',labels=isProject?projectCategories:archiveKinds;
   return `<section class="reader-index reader-projects${isProject?'':' reader-archive'}">
    <div class="reader-heading reader-heading-index"><h2 id="reader-title" tabindex="-1">${isProject?'Project':'Archive'}</h2><p class="reader-line">${isProject?'Selected work in XR, interactive and 3D motion.':'Studio work and awards.'}</p></div>
-   <div class="reader-tools"><div class="reader-filters" aria-label="Project categories">${Object.entries(labels).filter(([key])=>isProject||key==='all'||pool.some(p=>p.kind===key)).map(([key,label])=>`<button data-filter="${key}" aria-pressed="${state.category===key}">${label}</button>`).join('')}</div></div>
-   ${isProject?`<div class="project-grid">${items.map((p,i)=>`<a class="project-card" style="--i:${i}" href="${projectPath(p.id)}" data-project="${p.id}" aria-label="View ${escape(p.name)}"><span class="project-cover visual-${p.id}"><img src="${p.cover}" alt="${escape(p.name)} — original project artwork" loading="lazy" decoding="async"></span><span class="project-caption"><strong>${escape(p.name)}</strong><span>${escape(labels[p.category])}</span></span></a>`).join('')}</div>`:archiveListHTML(items)}
+   <div class="reader-tools"><div class="reader-filters" aria-label="${isProject?'Project':'Archive'} categories">${Object.entries(labels).filter(([key])=>isProject||key==='all'||pool.some(p=>p.kind===key)).map(([key,label])=>`<button data-filter="${key}" aria-pressed="${state.category===key}">${label}</button>`).join('')}</div></div>
+   ${isProject?`<div class="project-grid">${items.map((p,i)=>`<a class="project-card" style="--i:${i}" href="${projectPath(p.id)}" data-project="${p.id}" data-category="${p.category}"${coverLoops.has(p.id)?` data-loop="./assets/projects/${p.id}/cover-loop.webp"`:''} aria-label="View ${escape(p.name)}"><span class="project-cover visual-${p.id}"><img src="${p.cover}" alt="${escape(p.name)} — original project artwork" loading="lazy" decoding="async"></span><span class="project-caption"><strong>${escape(p.name)}</strong><span>${escape(labels[p.category])}</span></span></a>`).join('')}</div>`:archiveListHTML(items)}
    ${isProject&&!items.length?'<p class="project-empty" role="status">No projects yet.</p>':''}
    <div class="reader-end"><span>PEIYU CHEN</span><a href="mailto:PeiyuHalcyonChen@outlook.com" title="PeiyuHalcyonChen@outlook.com">Contact</a></div></section>`;
  };
  function renderCollection(scope='works',category='all') {
   stopContent();
   state.scope=scope;state.category=category;state.detail=null;
-  host.innerHTML=collectionHTML();show();routeTo(collectionPath(scope,category));
+  host.innerHTML=collectionHTML();show();motion.mount(category);routeTo(collectionPath(scope,category));
  }
  function renderDetail(id) {
   stopContent();
@@ -100,7 +107,7 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
   host.innerHTML=`<section class="reader-info reader-about"><div class="about-layout"><figure class="about-portrait"><img src="./assets/about/halcyon-portrait.webp" alt="Halcyon Chen in a cobblestone street, wearing a paper bag over her head" decoding="async"></figure><div class="about-copy">${panels[name]}</div></div></section>`;
   const heading=host.querySelector('h2');heading.id='reader-title';heading.tabIndex=-1;
   if(name==='about')aboutEntrance=prepareAboutEntrance(host.querySelector('.reader-about'));
-  show();routeTo('/'+name);
+  show();if(name==='about')motion.mountAbout();routeTo('/'+name);
  }
   function collection(scope='works',category='all') {return transition.run(entryPageKey(scope,category),()=>renderCollection(scope,category));}
  function detail(id,source) {return transition.run(state.scope,()=>renderDetail(id),source);}
@@ -128,9 +135,10 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
   if(!preview||!hoverable.matches)return;
   if(!row||!row.dataset.preview||row.getAttribute('aria-expanded')==='true'){preview.classList.remove('is-visible');return;}
   const img=preview.querySelector('img');if(img.getAttribute('src')!==row.dataset.preview)img.src=row.dataset.preview;
-  preview.classList.add('is-visible');
+  placePreview(event);preview.classList.add('is-visible');
  });
- host.addEventListener('pointermove',event=>{const preview=host.querySelector('.archive-preview.is-visible');if(!preview)return;const name=event.target.closest?.('.archive-toggle')?.querySelector('.archive-name');const edge=name?name.getBoundingClientRect().right+48:0;const x=Math.min(Math.max(event.clientX+48,edge),innerWidth-preview.offsetWidth-24);preview.style.translate=`${x}px ${event.clientY-preview.offsetHeight/2}px`;});
+ function placePreview(event){const preview=host.querySelector('.archive-preview');if(!preview)return;const name=event.target.closest?.('.archive-toggle')?.querySelector('.archive-name');const edge=name?name.getBoundingClientRect().right+48:0;const x=Math.min(Math.max(event.clientX+48,edge),innerWidth-preview.offsetWidth-24),y=Math.min(Math.max(event.clientY-preview.offsetHeight/2,84),innerHeight-preview.offsetHeight-16);preview.style.translate=`${x}px ${y}px`;}
+ host.addEventListener('pointermove',event=>{if(host.querySelector('.archive-preview.is-visible'))placePreview(event);});
  host.addEventListener('pointerleave',()=>host.querySelector('.archive-preview')?.classList.remove('is-visible'));
  dialog.addEventListener('cancel',event=>{event.preventDefault();home();});
  host.addEventListener('click',event=>{
@@ -138,7 +146,9 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
   if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   if(button.hasAttribute('data-archive-row')){toggleArchiveRow(button);return;}
   if(button.matches('[data-project]'))event.preventDefault();
-  if(button.dataset.project){detail(button.dataset.project,button.querySelector("img"));return;}
+  if(button.dataset.project){const id=button.dataset.project;if(button.matches('.project-card'))motion.open(button,()=>detail(id));else detail(id);return;}
+  // Projects re-sort in place; the address still changes, so links and Back keep working.
+  if(button.dataset.filter&&state.scope==='works'){if(button.dataset.filter!==state.category){transition.cancel();state.category=button.dataset.filter;motion.filter(state.category);routeTo(collectionPath('works',state.category));}return;}
   if(button.dataset.filter){collection(state.scope,button.dataset.filter).then(done=>{if(done)host.querySelector(`[data-filter="${state.category}"]`)?.focus({preventScroll:true});});return;}
   if(button.dataset.scope){collection(button.dataset.scope);return;}
   if(button.hasAttribute('data-reader-back')){const scroll=state.scroll;collection(state.scope,state.category).then(done=>{if(!done)return;dialog.scrollTop=scroll;host.querySelector('[data-project]')?.focus({preventScroll:true});});return;}
