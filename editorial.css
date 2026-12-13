@@ -348,7 +348,6 @@ dialog.is-page-previewing::backdrop{background:transparent;backdrop-filter:none}
  .reader-projects .project-card:hover .project-caption strong{translate:6px 0;color:#203bba}
 }
 .reader-projects .project-card:focus-visible .project-caption:after{scale:1 1}
-@media(min-width:651px){.reader-projects .project-grid{padding-bottom:88px}.reader-projects .project-grid>.project-card:nth-child(even){position:relative;top:88px}}
 @media(prefers-reduced-motion:reduce){.reader-projects :is(.reader-heading h2,.reader-tools:before,.project-card,.project-cover,.project-cover img){animation:none}.reader-projects .project-cover img,.reader-projects .project-caption:after,.reader-projects .project-caption strong,.reader-projects .reader-filters button:after{transition:none}}
 
 /* Elephant Valley & After Nature: spaced media rows; banner framed on the elephant's eyes */
@@ -419,3 +418,82 @@ dialog.is-page-previewing::backdrop{background:transparent;backdrop-filter:none}
 .project-story[data-project-id="under-the-window"] .story-flow-step img{aspect-ratio:1/1}
 .project-story[data-project-id="under-the-window"] .story-media>.story-media-row{max-width:1100px;margin-inline:auto}
 .project-story[data-project-id="under-the-window"] .story-chapter .story-media-row,.project-story[data-project-id="under-the-window"] .story-chapter figure{max-width:1100px;margin-inline:auto}
+/* Project index motion: see project-motion.js */
+.project-card[hidden]{display:none!important}
+.reader-projects .project-card.is-waiting,.reader-projects .project-card.is-waiting :is(.project-cover,.project-cover img){animation-play-state:paused}
+.reader-projects .project-card{animation-delay:calc(.05s + var(--i,0)*110ms)}
+.reader-projects .project-cover{animation-delay:calc(.05s + var(--i,0)*110ms);transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.65,.3,1)}
+.reader-projects .project-cover>img:first-child{animation-delay:calc(.05s + var(--i,0)*110ms);scale:1.09;translate:0 calc(var(--p,0)*-3.6%)}
+.project-card:hover .project-cover img{transform:none}
+@keyframes index-img{from{scale:1.26}}
+.cover-loop{position:absolute;inset:0;opacity:0;transition:opacity .4s ease!important}
+.reader-projects .project-cover .cover-loop{animation:none;scale:1.02}
+.cover-loop.is-playing{opacity:1}
+.cover-loop:is([data-of=macau],[data-of=alp]){object-position:50% 22%}
+@media(hover:hover){
+ .reader-projects .project-card:hover .project-cover>img:first-child{scale:1.13}
+ .reader-projects .project-card:hover .project-cover .cover-loop{scale:1.04}
+ .reader-projects .project-card{transition:opacity .45s ease}
+ .reader-projects .has-hot .project-card:not(.is-hot){opacity:.42}
+}
+@media(min-width:651px){
+ .reader-projects .project-grid{padding-bottom:92px}
+ /* The right column sits a constant step lower, from the first row to the last. */
+ .reader-projects .project-grid .project-card.is-right{position:relative;top:72px}
+}
+.cursor-view{position:fixed;left:-30px;top:-30px;z-index:40;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:#203bba;color:#fff;font-size:13px;pointer-events:none;opacity:0;scale:.3;transition:opacity .25s ease,scale .45s cubic-bezier(.2,.65,.3,1)}
+.cursor-view.is-visible{opacity:1;scale:1}
+.cover-ghost{position:fixed;z-index:60;overflow:hidden;pointer-events:none}
+.cover-ghost img{display:block;width:100%;height:100%;object-fit:cover}
+@media(hover:none),(max-width:650px){.cursor-view{display:none}}
+@media(prefers-reduced-motion:reduce){.reader-projects .project-cover{transform:none;transition:none}.reader-projects .project-cover>img:first-child{translate:none;scale:1}.cursor-view{transition:none!important}}
+/* Project and Archive background: full-page frosted glass, the home landscape behind it */
+.project-sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .45s ease,visibility 0s .45s}
+.has-sky .project-sky{visibility:visible;opacity:1;transition:opacity .45s ease}
+.project-sky i{position:absolute;left:0;right:0;top:0;height:165%;background:url('./assets/environment/frosted-meadow.webp') 62% 50%/cover no-repeat;transform:translate3d(0,calc(var(--sky,0)*-39.39%),0);will-change:transform}
+.project-sky:before,.project-sky:after{content:'';position:absolute;inset:0;z-index:1}
+.project-sky:before{background:linear-gradient(115deg,#ffffff8c 0%,#ffffff66 34%,#ffffff80 52%,#ffffff59 74%,#ffffff73 100%)}
+.project-sky:after{background:url('./assets/environment/frost-grain.png') 0 0/150px;opacity:.26}
+.has-sky .reader-bar{background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Header veil: frosted at the top edge, dissolving to nothing. Two layers so the blur itself fades too. */
+.project-veil{position:fixed;inset:0 0 auto;height:168px;z-index:29;pointer-events:none;opacity:0;transition:opacity .4s ease}
+.has-sky.is-scrolled .project-veil{opacity:1}
+.project-veil:before,.project-veil:after{content:'';position:absolute;inset:0}
+.project-veil:before{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);-webkit-mask-image:linear-gradient(#000 30%,#000a 58%,transparent);mask-image:linear-gradient(#000 30%,#000a 58%,transparent)}
+.project-veil:after{background:linear-gradient(#eaf2f8e6 0%,#eaf2f8cc 30%,#eaf2f87a 56%,#eaf2f82b 78%,#eaf2f800 100%);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(#000 24%,#0008 54%,transparent 86%);mask-image:linear-gradient(#000 24%,#0008 54%,transparent 86%)}
+.has-sky .reader-bar .reader-nav a{opacity:.86}
+.has-sky .reader-projects{color:#0d2f3c}
+.has-sky .reader-projects :is(.reader-heading h2,.reader-line,.reader-tools button,.project-caption>span,.reader-end,.reader-end a){color:#0d2f3c}
+.has-sky .reader-projects .project-caption strong{color:#0a2833}
+.has-sky .reader-projects .reader-tools:before{background:#0d2f3c59}
+.has-sky .reader-projects :is(.project-caption,.archive-row,.reader-end){border-color:#0d2f3c45}
+@media(hover:hover){.has-sky .reader-projects .project-card:hover .project-caption strong{color:#1a33ad}}
+@media(prefers-reduced-motion:reduce){.project-sky{transition:none!important}}
+/* Project and Archive heading: one centred column */
+#panel-body .reader-projects.reader-index .reader-heading.reader-heading-index{flex-direction:column;align-items:center;gap:20px;text-align:center;padding-bottom:28px}
+.reader-projects.reader-index .reader-line{margin:0;max-width:none;text-align:center}
+.reader-projects.reader-index .reader-heading-index h2{font-size:clamp(58px,9.5vw,150px)}
+.reader-projects.reader-index .reader-tools:before{inset:0 auto auto 50%;width:min(680px,100%);margin-left:calc(min(680px,100%)/-2);transform-origin:center;background:linear-gradient(90deg,#0d2f3c00,#0d2f3c80 14%,#0d2f3c80 86%,#0d2f3c00)}
+.reader-projects.reader-index .reader-tools{border:0;padding:28px 0 56px;display:flex;flex-flow:row;align-items:center;justify-content:center}
+.reader-projects.reader-index .reader-filters{justify-content:center}
+.project-bubbles{position:fixed;inset:0;z-index:20;width:100%;height:100%;pointer-events:none}
+.project-bubbles[hidden]{display:none}
+@media(max-width:650px){.reader-projects.reader-index .reader-tools{padding:24px 0 36px}#panel-body .reader-projects.reader-index .reader-heading.reader-heading-index{padding-bottom:24px}}
+/* Archive on the sky: darker ink, since the ground is no longer flat */
+.has-sky .reader-archive :is(.archive-toggle,.archive-name){color:#0a2833}
+.has-sky .reader-archive :is(.archive-year,.archive-type,.archive-copy p,.archive-copy dt,.archive-copy dd){color:#0d2f3c}
+.has-sky .reader-archive :is(.archive-link,.archive-row.is-open .archive-name){color:#1a33ad}
+@media(hover:hover){.has-sky .reader-archive .archive-toggle:hover .archive-name{color:#1a33ad}}
+/* Archive foreground: the lower strip of the home page picture with its skyline faded to transparent */
+dialog{--meadow-w:104vw;--meadow-h:min(calc(var(--meadow-w)*.2),40vh)}
+.archive-meadow{position:fixed;left:0;right:0;bottom:0;height:var(--meadow-h);z-index:12;overflow:hidden;pointer-events:none;visibility:hidden;opacity:0}
+.has-meadow .archive-meadow{visibility:visible;opacity:1;animation:meadow-in 1.1s .15s cubic-bezier(.2,.65,.3,1) backwards}
+.archive-meadow i{position:absolute;left:50%;top:0;width:var(--meadow-w);height:calc(var(--meadow-w)*.2);margin-left:calc(var(--meadow-w)/-2);background:url('./assets/environment/meadow-foreground-soft.webp') 0 0/100% auto no-repeat;transform:translate3d(calc(var(--mx,0)*-1.6vw),calc((1 - var(--rise,0))*42%),0);transition:transform .35s ease-out}
+@keyframes meadow-in{from{opacity:0;transform:translateY(60%)}}
+.has-meadow .reader-archive{padding-bottom:calc(var(--meadow-h)*.95)}
+@media(max-width:650px){dialog{--meadow-w:230vw}}
+@media(prefers-reduced-motion:reduce){.has-meadow .archive-meadow{animation:none}.archive-meadow i{transition:none}}
+.has-meadow{scroll-padding-bottom:var(--meadow-h)}
+/* About on the sky */
+.has-sky .reader-about :is(h2,p,.about-socials a){color:#0a2833}
+#panel-body:focus{outline:none}
