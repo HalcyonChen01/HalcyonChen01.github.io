@@ -35,8 +35,15 @@ const identity={
 };
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const archiveListHTML=items=>`<div class="archive-list">${[...items].sort((a,b)=>String(b.date??b.year??'').localeCompare(String(a.date??a.year??''))).map((p,i)=>`<article class="archive-row" style="--i:${i}">
- <button type="button" class="archive-toggle" aria-expanded="false" aria-controls="archive-${p.id}" data-archive-row${p.preview??p.cover?` data-preview="${escape(p.preview??p.cover)}"`:''}><span class="archive-year">${escape(p.year??'')}</span><span class="archive-name">${escape(p.name)}</span><span class="archive-type">${escape(p.field)}</span><span class="archive-plus" aria-hidden="true"></span></button>
+// Short, light loops played over a cover on hover. They are only requested on the first hover.
+const coverLoops=new Set(['thangka','panda','elephant','goldfish','sonder','alp','farewell-letter','under-the-window','after-nature','female-same-sex-hatred','macau','uvr']);
+// Editorial rhythm: one full-width lead, then wide/narrow pairs that alternate sides. A leftover card closes full width.
+export const cardSpan=(i,count)=>i===0||(i===count-1&&i%2===1)?'full':[1,0].includes(i%4)?'wide':'narrow';
+const projectCardHTML=(p,i,count,label)=>`<a class="project-card is-${cardSpan(i,count)}" style="--i:${i}" href="${projectPath(p.id)}" data-project="${p.id}" aria-label="View ${escape(p.name)}"${coverLoops.has(p.id)?` data-loop="./assets/projects/${p.id}/cover-loop.webp"`:''}><span class="project-cover visual-${p.id}"><img src="${p.cover}" alt="${escape(p.name)} — original project artwork" ${i?'loading="lazy" ':''}decoding="async"></span><span class="project-caption"><strong>${escape(p.name)}</strong><span>${escape(label)}</span></span></a>`;
+const byDate=(a,b)=>String(b.date??b.year??'').localeCompare(String(a.date??a.year??''));
+const awardsHTML=items=>items.length?`<div class="award-grid">${[...items].sort(byDate).map((p,i)=>`<a class="award-card" style="--i:${i}" href="${projectPath(p.related)}" data-project="${p.related}"><span class="award-photo"><img src="${escape(p.cover)}" alt="${escape(p.field)}" decoding="async"></span><span class="award-copy"><span class="award-meta">${escape(p.year)} · ${escape(p.field)}</span><strong>${escape(p.name)}</strong><span class="award-summary">${escape(p.summary)}</span><span class="award-role">${escape(p.contribution)}</span><span class="award-more">View project →</span></span></a>`).join('')}</div>`:'';
+const archiveListHTML=items=>`<div class="archive-list">${[...items].sort(byDate).map((p,i)=>`<article class="archive-row" style="--i:${i}">
+ <button type="button" class="archive-toggle" aria-expanded="false" aria-controls="archive-${p.id}" data-archive-row${p.preview??p.cover?` data-preview="${escape(p.preview??p.cover)}"`:''}><span class="archive-year">${escape(p.year??'')}</span><span class="archive-name">${escape(p.name)}</span><span class="archive-type">${escape(p.field)}</span>${p.preview??p.cover?`<img class="archive-thumb" src="${escape(p.preview??p.cover)}" alt="" loading="lazy" decoding="async">`:''}<span class="archive-plus" aria-hidden="true"></span></button>
  <div class="archive-panel" id="archive-${p.id}" inert><div class="archive-panel-inner"><div class="archive-copy">${p.summary?`<p>${escape(p.summary)}</p>`:''}${p.contribution?`<dl><dt>Role</dt><dd>${escape(p.contribution)}</dd></dl>`:''}${(p.links??[]).map((url,j)=>`<a class="archive-link" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(p.linkLabels?.[j]??'Watch on YouTube')} ↗</a>`).join('')}${p.related?`<a class="archive-link" href="${projectPath(p.related)}" data-project="${p.related}">View project →</a>`:''}</div>
  <div class="archive-media">${(p.archiveImages??p.images).slice(0,3).map(url=>`<figure><img src="${escape(url)}" alt="${escape(p.name)}" loading="lazy" decoding="async"></figure>`).join('')}</div></div></div>
 </article>`).join('')}</div><figure class="archive-preview" aria-hidden="true"><img alt=""></figure>`;
@@ -71,9 +78,9 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
   const pool=records.filter(p=>p.scope===state.scope),items=pool.filter(p=>state.category==='all'||(state.scope==='works'?p.category:p.kind)===state.category);
   const isProject=state.scope==='works',labels=isProject?projectCategories:archiveKinds;
   return `<section class="reader-index reader-projects${isProject?'':' reader-archive'}">
-   <div class="reader-heading reader-heading-index"><h2 id="reader-title" tabindex="-1">${isProject?'Project':'Archive'}</h2><p class="reader-line">${isProject?'Selected work in XR, interactive and 3D motion.':'Studio work and awards.'}</p></div>
+   <div class="reader-heading reader-heading-index"><h2 id="reader-title" tabindex="-1">${isProject?'Project':'Archive'}</h2><img class="reader-ornament is-${isProject?'ribbon':'sphere'}" src="./assets/ornaments/${isProject?'ribbon':'sphere'}.webp" alt="" aria-hidden="true"><p class="reader-line">${isProject?'Selected work in XR, interactive and 3D motion.':'Studio work and awards.'}</p></div>
    <div class="reader-tools"><div class="reader-filters" aria-label="Project categories">${Object.entries(labels).filter(([key])=>isProject||key==='all'||pool.some(p=>p.kind===key)).map(([key,label])=>`<button data-filter="${key}" aria-pressed="${state.category===key}">${label}</button>`).join('')}</div></div>
-   ${isProject?`<div class="project-grid">${items.map((p,i)=>`<a class="project-card" style="--i:${i}" href="${projectPath(p.id)}" data-project="${p.id}" aria-label="View ${escape(p.name)}"><span class="project-cover visual-${p.id}"><img src="${p.cover}" alt="${escape(p.name)} — original project artwork" loading="lazy" decoding="async"></span><span class="project-caption"><strong>${escape(p.name)}</strong><span>${escape(labels[p.category])}</span></span></a>`).join('')}</div>`:archiveListHTML(items)}
+   ${isProject?`<div class="project-grid">${items.map((p,i)=>projectCardHTML(p,i,items.length,labels[p.category])).join('')}</div>`:awardsHTML(items.filter(p=>p.kind==='award'))+(items.some(p=>p.kind!=='award')?archiveListHTML(items.filter(p=>p.kind!=='award')):'')}
    ${isProject&&!items.length?'<p class="project-empty" role="status">No projects yet.</p>':''}
    <div class="reader-end"><span>PEIYU CHEN</span><a href="mailto:PeiyuHalcyonChen@outlook.com" title="PeiyuHalcyonChen@outlook.com">Contact</a></div></section>`;
  };
@@ -115,7 +122,26 @@ export function createPortfolioReader({dialog,host,panels,projects,archive,onCon
   if(key==='works'||key==='archive')collection(key);else info(key);
  });
 
- const hoverable=matchMedia('(hover:hover) and (pointer:fine)');
+ const hoverable=matchMedia('(hover:hover) and (pointer:fine)'),calm=matchMedia('(prefers-reduced-motion: reduce)');
+ let loopCard=null,loopTimer=0;
+ function stopLoop(){
+  clearTimeout(loopTimer);const layer=loopCard?.querySelector('.cover-loop');loopCard=null;
+  if(layer){layer.classList.remove('is-playing');setTimeout(()=>layer.remove(),400);}
+ }
+ function startLoop(card){
+  if(card===loopCard)return;stopLoop();
+  if(!card?.dataset.loop||calm.matches||navigator.connection?.saveData)return;
+  loopCard=card;
+  // A short pause, so sweeping the pointer across the page downloads nothing.
+  loopTimer=setTimeout(()=>{
+   const layer=new Image();layer.className='cover-loop';layer.alt='';
+   layer.onload=()=>{if(loopCard===card)requestAnimationFrame(()=>layer.classList.add('is-playing'));};
+   layer.onerror=()=>layer.remove();
+   layer.src=card.dataset.loop;card.querySelector('.project-cover').append(layer);
+  },140);
+ }
+ host.addEventListener('pointerover',event=>{if(hoverable.matches&&event.pointerType!=='touch')startLoop(event.target.closest?.('.project-card')??null);});
+ host.addEventListener('pointerleave',stopLoop);
  function toggleArchiveRow(button){
   const open=button.getAttribute('aria-expanded')!=='true';
   host.querySelectorAll('.archive-toggle[aria-expanded="true"]').forEach(other=>{if(other!==button){other.setAttribute('aria-expanded','false');other.closest('.archive-row').classList.remove('is-open');other.nextElementSibling?.setAttribute('inert','');}});
